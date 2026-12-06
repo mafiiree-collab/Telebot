@@ -9,9 +9,9 @@ on:
         default: "hepsi"
         type: string
       model:
-        description: "Model: large-v3 = en doğru, large-v3-turbo = daha hızlı"
+        description: "Model (oto = dile göre en iyisi; buzz-* ve large-v3-tr dile özel; omni-* Meta Omnilingual)"
         type: choice
-        options: [large-v3, large-v3-turbo, large-v2, medium, small]
+        options: [large-v3, oto, buzz-tr, buzz-uz, large-v3-tr, omni-llm-1b, omni-ctc-1b, large-v3-turbo, large-v2, medium, small]
         default: large-v3
 
 permissions:
@@ -57,6 +57,8 @@ jobs:
     name: "${{ matrix.hoca }} - ${{ matrix.id }}"
     env:
       MODEL: ${{ inputs.model || 'large-v3' }}
+      # yarım kalan iş başladığı modelle devam eder
+      SECILI: ${{ matrix.model != '' && matrix.model || inputs.model || 'large-v3' }}
     steps:
       - name: Başlangıç saatini kaydet
         run: echo "BASLANGIC=$(date +%s)" >> "$GITHUB_ENV"
@@ -65,11 +67,19 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-      - name: Modeli önbellekten al
+      - name: Modelleri önbellekten al
         uses: actions/cache@v4
         with:
-          path: ~/.cache/huggingface
-          key: whisper-${{ matrix.model || env.MODEL }}
+          path: |
+            ~/.cache/sm
+            ~/.cache/fairseq2
+          key: sm-${{ env.SECILI }}-v1
+          restore-keys: |
+            sm-large-v3-v1
+            sm-
+      - name: Omnilingual için ses kütüphanesi
+        if: startsWith(env.SECILI, 'omni')
+        run: sudo apt-get install -y -q libsndfile1 >/dev/null
       - name: Kur'an metnini önbellekten al
         uses: actions/cache@v4
         with:
@@ -83,7 +93,7 @@ jobs:
           HOCA: ${{ matrix.hoca }}
           BASLIK: ${{ matrix.baslik }}
           ID: ${{ matrix.id }}
-          SECILI_MODEL: ${{ matrix.model || env.MODEL }}
+          SECILI_MODEL: ${{ env.SECILI }}
           ILERLEME_ISSUE: ${{ needs.hazirla.outputs.issue }}
           GH_TOKEN: ${{ github.token }}
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}

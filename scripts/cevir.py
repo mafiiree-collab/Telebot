@@ -12,10 +12,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import yt_dlp
-from faster_whisper import WhisperModel, decode_audio
+from faster_whisper import decode_audio
 
 import ayet
 import ilerleme
+import modeller
 
 ORNEK = 16000  # Whisper 16 kHz ses ister
 # GitHub bir işi en fazla 6 saat (360 dk) çalıştırır. Yarıda kesilip emek boşa gitmesin diye:
@@ -251,12 +252,12 @@ def ayetleri_isle(model, ses, parcalar, dil, il=None):
             p_ar, p_dil = 1.0, 0.0
         else:
             p_ar, p_dil = dil_olasiligi(model, kes(parcalar[i]["bas"], parcalar[j]["son"]), dil)
-        if p_ar >= 0.1 or p_ar > p_dil * 0.4:
+        if p_ar >= 0.1 or (p_ar >= 0.05 and p_ar > p_dil * 0.4):
             for k in range(i, j + 1):
                 x = parcalar[k]
                 if x["son"] - x["bas"] >= 1.0 and not arapca[k]:
                     a_, d_ = dil_olasiligi(model, kes(x["bas"], x["son"]), dil)
-                    arapca[k] = a_ > d_
+                    arapca[k] = a_ > d_ and a_ >= 0.3  # başka bir dil sanılan konuşma Arapça sayılmasın
         i = j + 1
 
     # 2) Art arda Arapça parçaları blok yap, Arapça olarak yeniden çevir, ayet ara
@@ -353,8 +354,17 @@ def _calis(a, il, onceki):
         il.guncelle("model yükleniyor", 0, zorla=True)
         ses = decode_audio(str(dosya), sampling_rate=ORNEK)
         sure_sn = len(ses) / ORNEK
-        model = WhisperModel(a.model, device="cpu", compute_type="int8", cpu_threads=os.cpu_count() or 4)
-        dil = (onceki or {}).get("dil") or (a.dil if a.dil in DILLER else dil_bul(model, ses))
+        if not modeller.gecerli(a.model):
+            print(f"Bilinmeyen model '{a.model}', large-v3 kullanılıyor")
+            a.model = "large-v3"
+        # Dil: önce kayıt/kullanıcı, sonra modelin tek dili, en son genel large-v3 ile tespit
+        dil = ((onceki or {}).get("dil") or (a.dil if a.dil in DILLER else None)
+               or modeller.tek_dil(a.model) or dil_bul(modeller.yardimci(), ses))
+        if a.model == "oto":
+            a.model = modeller.OTO[dil]
+            print(f"Otomatik model seçimi: {DILLER[dil]} → {a.model}")
+            il.guncelle(model=a.model)
+        model = modeller.yukle(a.model)
 
         parcalar = list((onceki or {}).get("parcalar") or [])
         offset = float((onceki or {}).get("offset") or 0)
@@ -389,7 +399,8 @@ def _calis(a, il, onceki):
         if gecen() > AYET_SINIRI:  # çeviri bitti ama ayet aramasına vakit yok: sonraki tura bırak
             yarim_kaydet(a, baslik, dil, parcalar, sure_sn, sure_sn, "otomatik", onceki, ceviri_bitti=True)
             return
-        parcalar = ayetleri_isle(model, ses, parcalar, dil, il)
+        il.guncelle("ayetler aranıyor", 90, zorla=True)
+        parcalar = ayetleri_isle(modeller.ayet_modeli(a.model), ses, parcalar, dil, il)
         il.guncelle("kaydediliyor", 99, zorla=True)
 
     hedef = Path(a.cikti) / temiz_ad(a.hoca)

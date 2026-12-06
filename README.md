@@ -30,6 +30,18 @@ uygulamada **Gelenler** ekranında görünür; istediklerinizi (tek tek ya da t�
 - **Durdur ve kaydet:** uygulamadan istediğiniz işi durdurabilirsiniz; o ana kadarki kısım kaydedilir, sonra seçip devam ettirirsiniz.
 - Çevrilemeyenler "Hata" olarak görünür; seçip yeniden deneyebilirsiniz.
 
+## Modeller
+| Seçenek | Model | Not |
+|---|---|---|
+| large-v3 | OpenAI Whisper large-v3 | Genel, varsayılan; ayetleri en iyi tanır |
+| oto | Dile göre: TR → BuzzASR Türkçe, UZ → BuzzASR Özbekçe | |
+| buzz-tr / buzz-uz | BuzzASR (large-v3'ün dile özel ince ayarı, MIT) | İlk kullanımda CTranslate2'ye çevrilir (+10-15 dk), sonra önbellekten |
+| large-v3-tr | oguzhangokboru/whisper-large-v3-tr (Apache-2.0) | Sadece Türkçe |
+| omni-llm-1b / omni-ctc-1b | Meta Omnilingual ASR (Apache-2.0) | Deneysel; zaman bilgisi parça (≤30 sn) düzeyinde |
+| large-v3-turbo, large-v2, medium, small | Whisper | Daha hızlı, daha hatalı |
+
+Dile özel ve Omnilingual modellerde dil tespiti ve ayet bulma için ayrıca genel large-v3 kullanılır.
+
 ## Doğruluk
 - Varsayılan model **large-v3** (en doğru, yavaş): 1 saatlik ses yaklaşık 1–2,5 saat sürer. 2,5 saatten uzun seslerde GitHub'ın 6 saat sınırı yüzünden otomatik olarak large-v3-turbo kullanılır.
 - **Ayetler:** konuşmadaki Arapça okuyuş bulunur, Arapça olarak yeniden çevrilir ve Kur'an metniyle eşleştirilir. Bulunursa yerine harekeli gerçek ayet metni, sure:ayet ve meal (Türkçe: Diyanet, Özbekçe: Muhammad Sodiq) yazılır:

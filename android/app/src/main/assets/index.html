@@ -132,12 +132,26 @@ mark{background:var(--vurgu);color:inherit;border-radius:3px;padding:0 1px}
   <section class="sayfa acik" id="s-gelen">
     <div class="gelen-ust">
       <div id="gelenOzet" class="kucuk-yazi">Yükleniyor…</div>
-      <select id="modelSec" title="Model">
-        <option value="large-v3">large-v3 · en doğru</option>
-        <option value="large-v3-turbo">turbo · 3-4× hızlı</option>
-        <option value="large-v2">large-v2</option>
-        <option value="medium">medium · hızlı</option>
-        <option value="small">small · en hızlı</option>
+      <select id="modelSec" title="Model" onchange="modelBilgi()">
+        <optgroup label="Genel">
+          <option value="large-v3">Whisper large-v3 · en güvenli</option>
+          <option value="oto">Otomatik · dile göre en iyi</option>
+        </optgroup>
+        <optgroup label="Dile özel">
+          <option value="buzz-tr">BuzzASR Türkçe</option>
+          <option value="buzz-uz">BuzzASR Özbekçe</option>
+          <option value="large-v3-tr">Whisper large-v3 TR</option>
+        </optgroup>
+        <optgroup label="Meta Omnilingual (deneysel)">
+          <option value="omni-llm-1b">Omnilingual LLM 1B</option>
+          <option value="omni-ctc-1b">Omnilingual CTC 1B · hızlı</option>
+        </optgroup>
+        <optgroup label="Hızlı">
+          <option value="large-v3-turbo">Whisper turbo · 3-4× hızlı</option>
+          <option value="large-v2">Whisper large-v2</option>
+          <option value="medium">Whisper medium</option>
+          <option value="small">Whisper small</option>
+        </optgroup>
       </select>
     </div>
     <div id="anahtarUyari" class="kucuk-yazi" style="display:none;margin:0 0 8px;color:var(--uyari)">Eklemek ve çevirmek için Ayarlar'a GitHub anahtarı girin.</div>
@@ -506,6 +520,18 @@ async function gelenYukle(elle) {
   finally { gelenMesgul = false; }
 }
 
+const MODEL_BILGI = {
+  "large-v3": "OpenAI Whisper large-v3: Türkçe ve Özbekçe için genel model. Ayetleri en iyi bu tanır.",
+  "oto": "Otomatik: Türkçe sese BuzzASR Türkçe, Özbekçe sese BuzzASR Özbekçe kullanılır. Dil 'Otomatik' ise önce large-v3 ile tespit edilir.",
+  "buzz-tr": "BuzzASR Türkçe: large-v3'ün Türkçeye özel eğitilmiş hali (MIT lisansı). İlk kullanımda hazırlanması 10-15 dk ekler, sonra önbellekten gelir.",
+  "buzz-uz": "BuzzASR Özbekçe: large-v3'ün Özbekçeye özel eğitilmiş hali (MIT lisansı). İlk kullanımda hazırlanması 10-15 dk ekler.",
+  "large-v3-tr": "Whisper large-v3 TR: ~272 saat Türkçe sesle eğitilmiş (Apache-2.0). Sadece Türkçe.",
+  "omni-llm-1b": "Meta Omnilingual LLM 1B (deneysel): Whisper'dan farklı bir sistem. Zaman bilgisi cümle değil parça (≤30 sn) düzeyinde olur.",
+  "omni-ctc-1b": "Meta Omnilingual CTC 1B (deneysel, hızlı): noktalama ve büyük harf olmayabilir; zamanlar parça düzeyinde.",
+  "large-v3-turbo": "Whisper turbo: large-v3'ten 3-4 kat hızlı, biraz daha hatalı.",
+  "large-v2": "Whisper large-v2: önceki büyük model.", "medium": "Whisper medium: hızlı ama daha çok hata.", "small": "Whisper small: en hızlı, en çok hata."
+};
+function modelBilgi() { localStorage.setItem("sm_model", $("modelSec").value); toast(MODEL_BILGI[$("modelSec").value] || "", 5); }
 function gelenSatir(g) {
   const ikon = g.tur === "video" ? "🎬" : "🎵";
   const meta = [g.sure ? sure(g.sure) : "", boyutYaz(g.boyut), DIL_AD[g.dil], g.hoca].filter(Boolean).join(" · ");
