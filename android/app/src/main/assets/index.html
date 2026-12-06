@@ -93,6 +93,22 @@ mark{background:var(--vurgu);color:inherit;border-radius:3px;padding:0 1px}
 .cubuk>i{display:block;height:100%;background:var(--ana);transition:width .6s}
 .kirmizi .cubuk>i{background:var(--hata)}
 #navSayi:not(:empty){margin-left:3px;background:var(--hata);color:#fff;border-radius:9px;padding:0 6px;font-size:11px}
+.gelen-ust{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.gelen-ust #gelenOzet{flex:1;min-width:0;line-height:1.3}
+.gelen-ust select{width:auto;max-width:48%;padding:7px 8px;font-size:13px;border-radius:9px;background:var(--kart)}
+.gelen-govde{display:flex;gap:8px;align-items:flex-start}
+.gelen-sol{flex:1;min-width:0}
+.ray{position:sticky;top:64px;flex:none;width:62px;display:flex;flex-direction:column;gap:6px;background:var(--kart);border:1px solid var(--cizgi);border-radius:16px;padding:6px 4px}
+.ray-btn{position:relative;border:0;background:none;border-radius:12px;padding:7px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--yazi);cursor:pointer}
+.ray-btn svg{width:22px;height:22px}
+.ray-btn:active{background:var(--ana2)}
+.ray-btn.ana{background:var(--ana);color:#fff}
+.ray-btn.donustur:not(:disabled){background:var(--ana2);color:var(--ana);font-weight:700}
+.ray-btn:disabled{opacity:.35}
+.ray-btn.acik{color:var(--ana);font-weight:700}
+.ray-btn b:not(:empty){position:absolute;top:2px;right:4px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--hata);color:#fff;font-size:11px;line-height:18px}
+.ray-ayrac{height:1px;background:var(--cizgi);margin:2px 6px}
+.gel{padding:10px}
 /* Ayarlar */
 .alt-panel{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.45);display:none;align-items:flex-end}
 .alt-panel.acik{display:flex}
@@ -112,35 +128,34 @@ mark{background:var(--vurgu);color:inherit;border-radius:3px;padding:0 1px}
 </header>
 
 <main>
-  <!-- GELENLER -->
+  <!-- GELENLER: liste solda, araçlar sağda ve üstte -->
   <section class="sayfa acik" id="s-gelen">
-    <div class="kart">
-      <div class="satir">
-        <div style="flex:1" id="gelenOzet" class="kucuk-yazi">Yükleniyor…</div>
-        <button class="btn ikinci kucuk" onclick="gelenYukle(true)">Yenile</button>
-      </div>
-      <div id="anahtarUyari" class="kucuk-yazi" style="display:none;margin-top:8px;color:var(--uyari)">Çeviri başlatmak ve durdurmak için Ayarlar'a GitHub anahtarı girin.</div>
-      <label for="modelSec">Model</label>
-      <select id="modelSec">
-        <option value="large-v3">Whisper large-v3 — en doğru (önerilen, yavaş)</option>
-        <option value="large-v3-turbo">Whisper large-v3-turbo — 3-4 kat hızlı, biraz daha hatalı</option>
-        <option value="large-v2">Whisper large-v2 — eski büyük model</option>
-        <option value="medium">Whisper medium — hızlı, daha çok hata</option>
-        <option value="small">Whisper small — çok hızlı, en çok hata</option>
+    <div class="gelen-ust">
+      <div id="gelenOzet" class="kucuk-yazi">Yükleniyor…</div>
+      <select id="modelSec" title="Model">
+        <option value="large-v3">large-v3 · en doğru</option>
+        <option value="large-v3-turbo">turbo · 3-4× hızlı</option>
+        <option value="large-v2">large-v2</option>
+        <option value="medium">medium · hızlı</option>
+        <option value="small">small · en hızlı</option>
       </select>
-      <div class="satir" style="margin-top:10px">
-        <button class="btn ikinci kucuk" onclick="tumunuSec()" id="tumBtn">Tümünü seç</button>
-        <button class="btn" style="flex:1" id="donusturBtn" onclick="donustur()" disabled>Metne dönüştür</button>
-      </div>
-      <div class="satir" style="margin-top:8px">
-        <button class="btn kucuk" onclick="ekleAc()">＋ Ekle</button>
-        <button class="btn ikinci kucuk" onclick="telegramAl()">Botu kontrol et</button>
-        <button class="btn ikinci kucuk" onclick="seciliSil()" id="silBtn" disabled>Seçilenleri sil</button>
-        <label class="kucuk-yazi" style="margin:0 0 0 auto;display:flex;align-items:center;gap:4px;white-space:nowrap"><input type="checkbox" id="bitenGoster" onchange="gelenCiz()"> Bitenler</label>
-      </div>
-      <div class="kucuk-yazi" style="margin-top:8px">Aynı anda 20 dosya çevrilir, fazlası sırada bekler. Her iş 4 sa 50 dk'da kendisi durup kaydeder ve kaldığı yerden devam eder (GitHub'ın 6 saat sınırı).</div>
     </div>
-    <div id="gelenListe"><div class="bos">Yükleniyor…</div></div>
+    <div id="anahtarUyari" class="kucuk-yazi" style="display:none;margin:0 0 8px;color:var(--uyari)">Eklemek ve çevirmek için Ayarlar'a GitHub anahtarı girin.</div>
+    <div class="gelen-govde">
+      <div id="gelenListe" class="gelen-sol"><div class="bos">Yükleniyor…</div></div>
+      <aside class="ray">
+        <button class="ray-btn ana" onclick="ekleAc()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>Ekle</span></button>
+        <button class="ray-btn donustur" id="donusturBtn" onclick="donustur()" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M4 12h7M4 17h5"/><path d="M15 13l3 3 4-6"/></svg><span>Çevir</span><b id="donusturSayi"></b></button>
+        <button class="ray-btn" id="tumBtn" onclick="tumunuSec()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12l3 3 5-6"/></svg><span id="tumYazi">Tümü</span></button>
+        <button class="ray-btn" id="silBtn" onclick="seciliSil()" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span>Sil</span></button>
+        <div class="ray-ayrac"></div>
+        <button class="ray-btn" onclick="telegramAl()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4L3 11l6 2 2 6 3-4 5 4z"/></svg><span>Bot</span></button>
+        <button class="ray-btn" onclick="gelenYukle(true)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg><span>Yenile</span></button>
+        <button class="ray-btn" id="bitenBtn" onclick="$('bitenGoster').checked=!$('bitenGoster').checked;gelenCiz()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4 10-10"/></svg><span>Bitenler</span></button>
+        <input type="checkbox" id="bitenGoster" hidden>
+        <button class="ray-btn" onclick="toast('Aynı anda 20 dosya çevrilir, fazlası sırada bekler. Her iş 4 sa 50 dk\'da kendisi durup kaydeder ve kaldığı yerden devam eder (GitHub\'ın 6 saat sınırı).', 6)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><span>Bilgi</span></button>
+      </aside>
+    </div>
   </section>
 
   <!-- KÜTÜPHANE -->
@@ -504,7 +519,7 @@ function gelenSatir(g) {
     ek = `<div class="cubuk"><i style="width:${Math.max(2, yuzde)}%"></i></div>
       <div class="kucuk-yazi"><b>${ASAMA[g.il.asama] || kacis(g.il.asama)}</b>${g.il.asama === "indiriliyor" ? ` %${Math.round(yuzde)}` : ""} · ${kacis(g.il.model || "")} ·
       <span class="gecen" data-bas="${g.il.basladi}">${sureUzun(gecen)}</span>
-      ${kirmizi ? `<br><span style="color:var(--hata)">⚠ 6 saat sınırına yaklaşıyor — ${gecen < SINIR ? `${sureUzun(SINIR - gecen)} sonra kendisi durup kaydedecek, kalanı otomatik devam eder` : `son aşamada; en geç ${sureUzun(Math.max(0, SON - gecen))} içinde kaydedip bitirecek`}</span>` : ""}</div>
+      ${kirmizi ? `<br><span style="color:var(--hata)">⚠ ${gecen < SINIR ? `${sureUzun(SINIR - gecen)} sonra kendisi durup kaydedecek` : `Son aşama · en geç ${sureUzun(Math.max(0, SON - gecen))} içinde biter`}</span>` : ""}</div>
       ${ayar.anahtar && g.durum === "calisiyor" ? `<button class="btn ikinci kucuk" style="margin-top:6px" onclick="event.stopPropagation();durdur('${g.id}')">Durdur ve kaydet</button>` : ""}`;
   }
   else if (g.durum === "hazirlaniyor") durum = '<span class="rozet uyari">Hazırlanıyor</span>';
@@ -528,11 +543,12 @@ function gelenCiz() {
   goster.sort((a, b) => sira[a.durum] - sira[b.durum]);
   $("gelenListe").innerHTML = goster.map(gelenSatir).join("") || `<div class="bos">${gelenler.length ? "Bekleyen dosya yok." : "Henüz dosya yok.<br>Ses ve videoları Telegram botunuza gönderin."}</div>`;
   const n = secili.size;
-  $("donusturBtn").textContent = n ? `Metne dönüştür (${n})` : "Metne dönüştür";
+  $("donusturSayi").textContent = n || "";
   $("donusturBtn").disabled = !n || !ayar.anahtar;
   $("silBtn").disabled = !n || !ayar.anahtar;
   $("anahtarUyari").style.display = ayar.anahtar ? "none" : "block";
-  $("tumBtn").textContent = n && n === gelenler.filter(g => g.secilebilir).slice(0, 100).length ? "Seçimi kaldır" : "Tümünü seç";
+  $("tumYazi").textContent = n && n === gelenler.filter(g => g.secilebilir).slice(0, 100).length ? "Kaldır" : "Tümü";
+  $("bitenBtn").classList.toggle("acik", $("bitenGoster").checked);
   clearInterval(saatSayaci);
   saatSayaci = setInterval(() => document.querySelectorAll(".gecen").forEach(e => e.textContent = sureUzun(Date.now() / 1000 - +e.dataset.bas)), 1000);
 }
@@ -549,7 +565,7 @@ async function donustur() {
   const ids = [...secili]; if (!ids.length) return;
   const model = $("modelSec").value, btn = $("donusturBtn");
   if (!confirm(`${ids.length} dosya "${model}" modeliyle metne dönüştürülsün mü?\n(Yarıda kalmış olanlar başladıkları modelle devam eder.)`)) return;
-  btn.disabled = true; btn.innerHTML = '<span class="dondur"></span> Başlatılıyor…';
+  btn.disabled = true;
   try {
     await gh(`${depo()}/actions/workflows/metne-cevir.yml/dispatches`, {method: "POST", body: {ref: ayar.dal || "main", inputs: {secilen: ids.join(","), model}}});
     localStorage.setItem("sm_model", model);
