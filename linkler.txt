@@ -13,4 +13,3 @@ hoca: Örnek Hoca
 # https://ornek.com/sohbet2.mp3
 
 hoca: Abdulloh domla
-uz https://t.me/Abdulloh/1334
