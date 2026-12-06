@@ -109,6 +109,11 @@ mark{background:var(--vurgu);color:inherit;border-radius:3px;padding:0 1px}
 .ray-btn b:not(:empty){position:absolute;top:2px;right:4px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--hata);color:#fff;font-size:11px;line-height:18px}
 .ray-ayrac{height:1px;background:var(--cizgi);margin:2px 6px}
 .gel{padding:10px}
+.bicimler{display:flex;flex-direction:column;gap:6px}
+.bicim{display:grid;grid-template-columns:24px 1fr;gap:0 8px;align-items:start;padding:10px;border:1px solid var(--cizgi);border-radius:12px;margin:0;color:var(--yazi);font-size:15px;cursor:pointer}
+.bicim input{grid-row:span 2;margin-top:3px;accent-color:var(--ana);width:18px;height:18px}
+.bicim span{font-size:12px;color:var(--soluk);line-height:1.4}
+.bicim:has(input:checked){border-color:var(--ana);background:var(--ana2)}
 /* Ayarlar */
 .alt-panel{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.45);display:none;align-items:flex-end}
 .alt-panel.acik{display:flex}
@@ -177,6 +182,7 @@ mark{background:var(--vurgu);color:inherit;border-radius:3px;padding:0 1px}
     <div class="satir" style="margin-bottom:12px">
       <input type="search" id="kutupFiltre" placeholder="Başlık veya hoca ara" oninput="kutupCiz()">
       <button class="btn ikinci kucuk" onclick="indeksYukle(true).then(kutupCiz)">Yenile</button>
+      <button class="btn kucuk" onclick="disaAktarAc('toplu')">Dışa aktar</button>
     </div>
     <div id="kutupYeni" style="margin:-4px 0 10px"></div>
     <div id="kutupListe"><div class="bos">Yükleniyor…</div></div>
@@ -211,12 +217,10 @@ mark{background:var(--vurgu);color:inherit;border-radius:3px;padding:0 1px}
   <div class="bilgi-ust" id="okBilgi"></div>
   <div class="arac">
     <button class="btn ikinci kucuk" id="takipBtn" onclick="takipDegis()">Takip: Açık</button>
-    <button class="btn ikinci kucuk" onclick="zamanDegis()">Zamanlar</button>
+    <button class="btn ikinci kucuk" id="gorunumBtn" onclick="zamanDegis()">Görünüm: Saniyeli</button>
     <button class="btn ikinci kucuk" onclick="yaziBoy(-1)">A−</button>
     <button class="btn ikinci kucuk" onclick="yaziBoy(1)">A+</button>
-    <button class="btn ikinci kucuk" onclick="metinKopyala()">Kopyala</button>
-    <button class="btn ikinci kucuk" onclick="metinPaylas()">Paylaş</button>
-    <button class="btn ikinci kucuk" onclick="metinIndir()">.txt indir</button>
+    <button class="btn kucuk" onclick="disaAktarAc('tek')">Dışa aktar</button>
   </div>
   <div id="metin"></div>
   <div id="oynatici">
@@ -268,6 +272,27 @@ mark{background:var(--vurgu);color:inherit;border-radius:3px;padding:0 1px}
     <div class="satir" style="margin-top:16px">
       <button class="btn ikinci" style="flex:1" onclick="ekleKapat()">Kapat</button>
       <button class="btn" style="flex:2" id="ekleBtn" onclick="ekleKaydet()">Gelenler'e ekle</button>
+    </div>
+  </div>
+</div>
+
+<!-- DIŞA AKTAR PANELİ -->
+<div id="aktar" class="alt-panel" onclick="if(event.target===this)$('aktar').classList.remove('acik')">
+  <div class="panel">
+    <h2 style="margin:0 0 4px" id="aktarBaslik">Dışa aktar</h2>
+    <div class="kucuk-yazi" id="aktarAlt"></div>
+    <label>Biçim</label>
+    <div id="aktarBicim" class="bicimler">
+      <label class="bicim"><input type="radio" name="bicim" value="duz" checked><b>Düz metin</b><span>Okumak için. Paragraflar, ayetler ve mealleri; saniye yok. (.txt)</span></label>
+      <label class="bicim"><input type="radio" name="bicim" value="saniyeli"><b>Saniyeli metin</b><span>Her cümlenin başında [dakika:saniye]. (.txt)</span></label>
+      <label class="bicim"><input type="radio" name="bicim" value="srt"><b>Altyazı</b><span>Video oynatıcılar ve YouTube için. (.srt)</span></label>
+      <label class="bicim"><input type="radio" name="bicim" value="jsonl"><b>Yapay zeka – cümle cümle</b><span>Her satır bir JSON: metin, başlangıç/bitiş saniyesi, hoca, başlık, kaynak, ayet bilgisi. Arama, soru-cevap (RAG) ve model eğitimi için. (.jsonl)</span></label>
+      <label class="bicim"><input type="radio" name="bicim" value="jsonl-paragraf"><b>Yapay zeka – paragraf paragraf</b><span>Konuşma ~1 dakikalık anlamlı parçalara bölünür; dil modeli eğitimi ve RAG için daha uygun. (.jsonl)</span></label>
+    </div>
+    <div class="satir" style="margin-top:14px">
+      <button class="btn ikinci" style="flex:1" onclick="aktar('kopyala')">Kopyala</button>
+      <button class="btn ikinci" style="flex:1" onclick="aktar('paylas')">Paylaş</button>
+      <button class="btn" style="flex:1" onclick="aktar('indir')">İndir</button>
     </div>
   </div>
 </div>
@@ -724,6 +749,7 @@ const HIZLAR = [1, 1.25, 1.5, 2, 0.75];
 $("oynatBtn").innerHTML = IKON_OYNAT;
 document.documentElement.style.setProperty("--yazi-boy", (+localStorage.getItem("sm_boy") || 18) + "px");
 if (localStorage.getItem("sm_zamansiz") === "1") $("metin").classList.add("zamansiz");
+gorunumYaz();
 
 async function okuyucuAc(id, baslangic) {
   const kayit = (await indeksYukle()).find(x => x.id === id);
@@ -802,27 +828,75 @@ function oynatDur() { ses.paused ? ses.play().catch(() => toast("Ses çalınamad
 function atla(sn) { ses.currentTime = Math.max(0, ses.currentTime + sn); }
 function hizDegis() { const i = (HIZLAR.indexOf(ses.playbackRate) + 1) % HIZLAR.length; ses.playbackRate = HIZLAR[i]; $("hizBtn").textContent = HIZLAR[i] + "x"; }
 function takipDegis() { takip = !takip; $("takipBtn").textContent = "Takip: " + (takip ? "Açık" : "Kapalı"); }
-function zamanDegis() { const z = $("metin").classList.toggle("zamansiz"); localStorage.setItem("sm_zamansiz", z ? "1" : "0"); }
+function zamanDegis() { const z = $("metin").classList.toggle("zamansiz"); localStorage.setItem("sm_zamansiz", z ? "1" : "0"); gorunumYaz(); }
+function gorunumYaz() { $("gorunumBtn").textContent = "Görünüm: " + ($("metin").classList.contains("zamansiz") ? "Düz metin" : "Saniyeli"); }
 function yaziBoy(d) { const b = Math.min(30, Math.max(13, (+localStorage.getItem("sm_boy") || 18) + d)); localStorage.setItem("sm_boy", b); document.documentElement.style.setProperty("--yazi-boy", b + "px"); }
-function duzMetin() {
-  const k = okKayit, p = okVeri.parcalar || [];
-  return `${k.baslik}\nHoca: ${k.hoca}\nKaynak: ${k.kaynak}\n\n` + p.map(x => `[${sure(x.bas)}] ${x.metin}` + (x.ayet && x.ayet.meal ? `\n   Meal: ${x.ayet.meal}` : "")).join("\n");
+/* ---------- DIŞA AKTAR: düz, saniyeli, srt, yapay zeka (jsonl) ---------- */
+let aktarKapsam = "tek";
+function srtZaman(sn) { const ms = Math.round((sn || 0) * 1000), s = Math.floor(ms / 1000); return `${String(Math.floor(s / 3600)).padStart(2, "0")}:${String(Math.floor(s % 3600 / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")},${String(ms % 1000).padStart(3, "0")}`; }
+function ayetSatiri(x) { return x.metin + (x.ayet && x.ayet.meal ? `\n   Meal: ${x.ayet.meal}` : ""); }
+function bicimle(bicim, k, v) {
+  const p = v.parcalar || [], ust = `${k.baslik}\nHoca: ${k.hoca}\nKaynak: ${k.kaynak}\nSüre: ${sure(k.sure_sn)} · Dil: ${DIL_AD[k.dil] || ""}\n`;
+  const meta = {kimlik: k.id, baslik: k.baslik, hoca: k.hoca, kaynak: k.kaynak, dil: k.dil, model: v.model || k.model};
+  if (bicim === "saniyeli") return ust + "\n" + p.map(x => `[${sure(x.bas)}] ${ayetSatiri(x)}`).join("\n") + "\n";
+  if (bicim === "srt") return p.map((x, i) => `${i + 1}\n${srtZaman(x.bas)} --> ${srtZaman(x.son)}\n${ayetSatiri(x)}\n`).join("\n");
+  if (bicim === "jsonl") return p.map(x => JSON.stringify({...meta, bas: x.bas, son: x.son, metin: x.metin,
+    ...(x.ayet ? {ayet: x.ayet.ref, sure_adi: x.ayet.sure_adi, meal: x.ayet.meal} : {}), ...(x.arapca && !x.ayet ? {arapca: true} : {})})).join("\n") + "\n";
+  if (bicim === "jsonl-paragraf") { // ~60 sn'lik, cümle sınırında biten parçalar
+    const satirlar = []; let grup = [];
+    const bitir = () => { if (!grup.length) return;
+      satirlar.push(JSON.stringify({...meta, bas: grup[0].bas, son: grup[grup.length - 1].son,
+        metin: grup.map(x => x.ayet ? `${x.metin} [Meal: ${x.ayet.meal || ""}]` : x.metin).join(" "),
+        ayetler: grup.filter(x => x.ayet).map(x => x.ayet.ref)})); grup = []; };
+    for (const x of p) { if (grup.length && (x.son - grup[0].bas > 60 && /[.!?…»"]$/.test(grup[grup.length - 1].metin.trim()) || x.son - grup[0].bas > 120)) bitir(); grup.push(x); }
+    bitir(); return satirlar.join("\n") + "\n";
+  }
+  // düz metin: paragraflar, ayetler ayrı satırda
+  let out = ust + "\n", par = [], son = 0;
+  for (const x of p) {
+    if (x.arapca) { if (par.length) { out += par.join(" ") + "\n\n"; par = []; } out += "📖 " + ayetSatiri(x) + "\n\n"; son = x.son; continue; }
+    if (par.length && (x.bas - son > 2 || par.length >= 6)) { out += par.join(" ") + "\n\n"; par = []; }
+    par.push(x.metin); son = x.son;
+  }
+  return out + (par.length ? par.join(" ") + "\n" : "");
 }
-async function metinKopyala() {
-  try { if (A && A.kopyala) A.kopyala(duzMetin()); else await navigator.clipboard.writeText(duzMetin()); toast("Metin kopyalandı"); }
-  catch (e) { toast("Kopyalanamadı"); }
+const UZANTI = {duz: "txt", saniyeli: "txt", srt: "srt", jsonl: "jsonl", "jsonl-paragraf": "jsonl"};
+function disaAktarAc(kapsam) {
+  aktarKapsam = kapsam;
+  if (kapsam === "tek" && !okVeri) return;
+  const f = $("kutupFiltre").value.trim();
+  $("aktarBaslik").textContent = kapsam === "tek" ? "Bu metni dışa aktar" : "Kütüphaneyi dışa aktar";
+  $("aktarAlt").textContent = kapsam === "tek" ? (okKayit.baslik || "") : `${(indeks || []).filter(x => !f || normal(x.baslik + " " + x.hoca).includes(normal(f))).length} metin` + (f ? ` (arama: "${f}")` : " (tümü)") + " tek dosyada birleştirilir.";
+  const kayitli = localStorage.getItem("sm_bicim"); if (kayitli) { const r = document.querySelector(`input[name=bicim][value="${kayitli}"]`); if (r) r.checked = true; }
+  $("aktar").classList.add("acik");
 }
-function metinPaylas() {
-  if (A && A.paylas) return A.paylas(okKayit.baslik || "Metin", duzMetin());
-  if (navigator.share) navigator.share({title: okKayit.baslik, text: duzMetin()}).catch(() => {});
-  else metinKopyala();
-}
-function metinIndir() {
-  const ad = (okKayit.baslik || "metin").replace(/[^\p{L}\p{N}\s\-_.]/gu, "").trim().slice(0, 80) + ".txt";
-  if (A && A.kaydet) { toast(A.kaydet(ad, duzMetin())); return; }
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([duzMetin()], {type: "text/plain;charset=utf-8"}));
-  a.download = ad; a.click();
+async function aktar(nasil) {
+  const bicim = document.querySelector("input[name=bicim]:checked").value; localStorage.setItem("sm_bicim", bicim);
+  let metin, ad;
+  try {
+    if (aktarKapsam === "tek") { metin = bicimle(bicim, okKayit, okVeri); ad = okKayit.baslik || "metin"; }
+    else {
+      const f = normal($("kutupFiltre").value), liste = (indeks || []).filter(x => !f || normal(x.baslik + " " + x.hoca).includes(f));
+      if (!liste.length) return toast("Dışa aktarılacak metin yok");
+      const parcalar = [];
+      for (let i = 0; i < liste.length; i++) {
+        $("aktarAlt").innerHTML = `<span class="dondur"></span> ${i}/${liste.length} metin hazırlanıyor…`;
+        const v = await guvenli(() => metinJson(liste[i].json), null); if (!v) continue;
+        parcalar.push(bicim.startsWith("jsonl") ? bicimle(bicim, liste[i], v) : bicimle(bicim, liste[i], v) + "\n" + "=".repeat(40) + "\n\n");
+      }
+      metin = parcalar.join(""); ad = "ses-metin-" + (f ? f : "tumu") + "-" + new Date().toISOString().slice(0, 10);
+      $("aktarAlt").textContent = `${parcalar.length} metin hazır.`;
+    }
+  } catch (e) { return toast(e.message, 4); }
+  ad = ad.replace(/[^\p{L}\p{N}\s\-_.]/gu, "").trim().slice(0, 80) + "." + UZANTI[bicim];
+  if (nasil === "kopyala") {
+    try { if (A && A.kopyala) A.kopyala(metin); else await navigator.clipboard.writeText(metin); toast("Kopyalandı"); } catch (e) { toast("Kopyalanamadı"); }
+  } else if (nasil === "paylas") {
+    if (A && A.paylas) A.paylas(ad, metin); else if (navigator.share) navigator.share({title: ad, text: metin}).catch(() => {}); else toast("Paylaşma desteklenmiyor");
+  } else {
+    if (A && A.kaydet) { toast(A.kaydet(ad, metin), 4); }
+    else { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([metin], {type: "text/plain;charset=utf-8"})); a.download = ad; a.click(); }
+  }
 }
 function okuyucuKapat(gecmisten) {
   if (!$("okuyucu").classList.contains("acik")) return false;
@@ -835,6 +909,7 @@ window.addEventListener("popstate", () => { if ($("okuyucu").classList.contains(
 window.geri = function () {
   if ($("ayarlar").classList.contains("acik")) { ayarKapat(); return true; }
   if ($("ekle").classList.contains("acik")) { ekleKapat(); return true; }
+  if ($("aktar").classList.contains("acik")) { $("aktar").classList.remove("acik"); return true; }
   if (okuyucuKapat()) return true;
   if (!$("s-gelen").classList.contains("acik")) { sayfa("gelen"); return true; }
   return false;
