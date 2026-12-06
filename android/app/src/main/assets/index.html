@@ -114,6 +114,20 @@ mark{background:var(--vurgu);color:inherit;border-radius:3px;padding:0 1px}
 .bicim input{grid-row:span 2;margin-top:3px;accent-color:var(--ana);width:18px;height:18px}
 .bicim span{font-size:12px;color:var(--soluk);line-height:1.4}
 .bicim:has(input:checked){border-color:var(--ana);background:var(--ana2)}
+.surum-cubuk{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;border-bottom:1px solid var(--cizgi);background:var(--kart);align-items:center}
+.surum-cubuk:empty{display:none}
+.cip{flex:none;border:1px solid var(--cizgi);background:var(--bg);border-radius:20px;padding:5px 11px;font-size:13px;cursor:pointer;white-space:nowrap}
+.cip.acik{background:var(--ana);border-color:var(--ana);color:#fff;font-weight:600}
+.cip.b{background:#fdf1d8;border-color:var(--uyari);color:#7a4f0c;font-weight:600}
+.cip.islem{background:var(--ana2);color:var(--ana);border-color:transparent;font-weight:600}
+.kars{padding:10px 0;border-bottom:1px solid var(--cizgi);cursor:pointer}
+.kars .ka{font-size:12px;color:var(--soluk);font-weight:600;margin-right:4px}
+.kars .satirB{color:var(--soluk)}
+.kars ins{background:#d9f2e4;text-decoration:none;border-radius:3px}
+.kars del{background:#fbe3e0;text-decoration:none;border-radius:3px}
+.kars.ayni .satirB{display:none}
+.suphe{background:#fff1b8;border-bottom:2px dotted var(--uyari);border-radius:2px}
+@media (prefers-color-scheme:dark){.suphe{background:#5a4d10}.kars ins{background:#1f4a35}.kars del{background:#4a1f1b}}
 /* Ayarlar */
 .alt-panel{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.45);display:none;align-items:flex-end}
 .alt-panel.acik{display:flex}
@@ -184,6 +198,10 @@ mark{background:var(--vurgu);color:inherit;border-radius:3px;padding:0 1px}
       <button class="btn ikinci kucuk" onclick="indeksYukle(true).then(kutupCiz)">Yenile</button>
       <button class="btn kucuk" onclick="disaAktarAc('toplu')">Dışa aktar</button>
     </div>
+    <div class="satir" style="margin:-4px 0 10px">
+      <button class="btn ikinci kucuk" id="kutupSecBtn" onclick="kutupSecimDegis()">Seç</button>
+      <button class="btn kucuk" id="kutupCevirBtn" style="display:none" onclick="surumPanelAc([...kutupSecili])">Başka modelle çevir</button>
+    </div>
     <div id="kutupYeni" style="margin:-4px 0 10px"></div>
     <div id="kutupListe"><div class="bos">Yükleniyor…</div></div>
   </section>
@@ -215,6 +233,7 @@ mark{background:var(--vurgu);color:inherit;border-radius:3px;padding:0 1px}
     <h1 id="okBaslik">…</h1>
   </header>
   <div class="bilgi-ust" id="okBilgi"></div>
+  <div class="surum-cubuk" id="surumCubuk"></div>
   <div class="arac">
     <button class="btn ikinci kucuk" id="takipBtn" onclick="takipDegis()">Takip: Açık</button>
     <button class="btn ikinci kucuk" id="gorunumBtn" onclick="zamanDegis()">Görünüm: Saniyeli</button>
@@ -272,6 +291,21 @@ mark{background:var(--vurgu);color:inherit;border-radius:3px;padding:0 1px}
     <div class="satir" style="margin-top:16px">
       <button class="btn ikinci" style="flex:1" onclick="ekleKapat()">Kapat</button>
       <button class="btn" style="flex:2" id="ekleBtn" onclick="ekleKaydet()">Gelenler'e ekle</button>
+    </div>
+  </div>
+</div>
+
+<!-- BAŞKA MODELLE ÇEVİR PANELİ -->
+<div id="surumPanel" class="alt-panel" onclick="if(event.target===this)$('surumPanel').classList.remove('acik')">
+  <div class="panel">
+    <h2 style="margin:0 0 4px">Başka modelle çevir</h2>
+    <div class="kucuk-yazi" id="surumAlt"></div>
+    <label for="surumModel">Model</label>
+    <select id="surumModel"></select>
+    <div class="kucuk-yazi" style="margin-top:8px">Eski metin silinmez; yeni metin aynı kaydın ayrı bir sürümü olur. Sonra okuyucuda karşılaştırıp birleştirebilirsiniz.</div>
+    <div class="satir" style="margin-top:14px">
+      <button class="btn ikinci" style="flex:1" onclick="$('surumPanel').classList.remove('acik')">Vazgeç</button>
+      <button class="btn" style="flex:2" id="surumBaslatBtn" onclick="surumBaslat()">Çevirmeye başla</button>
     </div>
   </div>
 </div>
@@ -449,12 +483,26 @@ function sayfa(ad) {
   window.scrollTo(0, 0);
 }
 
+/* indeks: her ses için ANA sürüm (arama, dışa aktarma, kütüphane bunu kullanır); surumler: id → tüm sürümler */
+let tumIndeks = [], surumler = {}, anaSurum = {};
 async function indeksYukle(zorla) {
   if (indeks && !zorla) return indeks;
-  try { indeks = JSON.parse(await dosyaOku("metinler/index.json")); }
-  catch (e) { if (e.kod === 404) indeks = []; else throw e; }
+  try { tumIndeks = JSON.parse(await dosyaOku("metinler/index.json")); }
+  catch (e) { if (e.kod === 404) tumIndeks = []; else throw e; }
+  anaSurum = await guvenli(async () => JSON.parse(await dosyaOku("metinler/ana_surum.json")), {});
+  surumler = {};
+  for (const x of tumIndeks) (surumler[x.id] ||= []).push(x);
+  indeks = Object.entries(surumler).map(([id, l]) => {
+    const tercih = anaSurum[id];
+    const ana = (tercih != null && l.find(x => (x.surum || "") === tercih)) || l.find(x => x.surum === "birlesik") || l.find(x => !x.surum) || l[0];
+    return {...ana, surumSayisi: l.length};
+  });
   return indeks;
 }
+const MODEL_AD = {"large-v3": "Whisper large-v3", "large-v3-turbo": "Whisper turbo", "large-v2": "Whisper large-v2", "medium": "Whisper medium",
+  "small": "Whisper small", "buzz-tr": "BuzzASR Türkçe", "buzz-uz": "BuzzASR Özbekçe", "large-v3-tr": "Whisper large-v3 TR",
+  "omni-llm-1b": "Omnilingual LLM", "omni-ctc-1b": "Omnilingual CTC", "birlesik": "✦ Birleşik"};
+function surumAdi(x) { return x.surum === "birlesik" ? MODEL_AD.birlesik : (MODEL_AD[x.model] || x.model || x.surum || "İlk çeviri"); }
 
 /* ---------- Hoca listesi (Ara filtresi) ---------- */
 async function hocaListesiDoldur() {
@@ -529,9 +577,9 @@ async function gelenYukle(elle) {
       const id = await linkId(l.url), d = dosyalar[l.url] || {};
       const g = {...l, id, tur: d.tur || "ses", sure: d.sure, boyut: d.boyut, tarih: d.tarih,
         bitti: biten.get(id), il: ilerleme[id], is: is_.isler[id], yarim: yarim[id], hata: hatali.has(id)};
-      g.durum = g.bitti ? "bitti" : g.il ? (g.il.dur ? "durduruluyor" : "calisiyor")
+      g.durum = g.il ? (g.il.dur ? "durduruluyor" : "calisiyor")
         : g.is && g.is.status === "in_progress" ? "hazirlaniyor" : g.is && g.is.status === "queued" ? "sirada"
-        : g.yarim ? "yarim" : g.hata ? "hata" : "yeni";
+        : g.bitti ? "bitti" : g.yarim ? "yarim" : g.hata ? "hata" : "yeni";
       g.secilebilir = ["yeni", "hata", "yarim"].includes(g.durum);
       yeni.push(g);
     }
@@ -661,7 +709,17 @@ const acikHocalar = new Set();
 /* Yeni gelen metinler: daha önce açılmamış olanlar */
 function gorulenler() { try { return new Set(JSON.parse(localStorage.getItem("sm_gorulen"))); } catch (e) { return null; } }
 function gorulduYap(ids) { const g = gorulenler() || new Set(); ids.forEach(i => g.add(i)); localStorage.setItem("sm_gorulen", JSON.stringify([...g])); }
+let kutupSecim = false, kutupSecili = new Set();
+function kutupSecimDegis() {
+  if (!kutupSecim && !ayar.anahtar) return toast("Bunun için Ayarlar'a anahtar girin");
+  kutupSecim = !kutupSecim; kutupSecili.clear(); kutupCiz();
+}
+function kutupSec(id, acik) { if (acik && kutupSecili.size >= 100) return toast("En fazla 100"); acik ? kutupSecili.add(id) : kutupSecili.delete(id); kutupCiz(); }
 function kutupCiz() {
+  $("kutupSecBtn").textContent = kutupSecim ? "Seçimi bitir" : "Seç";
+  $("kutupCevirBtn").style.display = kutupSecim ? "" : "none";
+  $("kutupCevirBtn").textContent = `Başka modelle çevir (${kutupSecili.size})`;
+  $("kutupCevirBtn").disabled = !kutupSecili.size;
   let gor = gorulenler();
   if (!gor && indeks) { gorulduYap(indeks.map(x => x.id)); gor = gorulenler(); } // ilk açılışta hepsi eski sayılır
   const yeniMi = x => gor && !gor.has(x.id);
@@ -682,9 +740,10 @@ function kutupCiz() {
     const l = gruplar[h], top = l.reduce((t, x) => t + (x.sure_sn || 0), 0), acik = f || acikHocalar.has(h);
     return `<div class="kart"><div class="hoca-baslik" onclick="hocaAcKapa('${kacis(h)}')">
       <span class="ad">${kacis(h)}</span>${yeniSay(h) ? `<span class="rozet yeni">${yeniSay(h)} yeni</span>` : ""}<span class="rozet">${l.length} kayıt · ${sure(top)}</span></div>
-      ${acik ? l.map(x => `<div class="liste-oge tiklanir" onclick="okuyucuAc('${x.id}')">
+      ${acik ? l.map(x => `<div class="liste-oge tiklanir" onclick="${kutupSecim ? `kutupSec('${x.id}', ${!kutupSecili.has(x.id)})` : `okuyucuAc('${x.id}')`}">
+        ${kutupSecim ? `<input type="checkbox" style="width:22px;height:22px;accent-color:var(--ana)" ${kutupSecili.has(x.id) ? "checked" : ""} onclick="event.stopPropagation();kutupSec('${x.id}', this.checked)">` : ""}
         <div class="govde"><div class="baslik">${yeniMi(x) ? '<span class="rozet yeni">YENİ</span> ' : ""}${kacis(x.baslik || "Adsız")}</div>
-        <div class="kucuk-yazi">${sure(x.sure_sn)} · ${DIL_AD[x.dil] || ""} · ${kacis(x.tarih || "")}</div></div></div>`).join("") : ""}</div>`;
+        <div class="kucuk-yazi">${sure(x.sure_sn)} · ${DIL_AD[x.dil] || ""} · ${kacis(surumAdi(x))}${x.surumSayisi > 1 ? ` · <b>${x.surumSayisi} sürüm</b>` : ""}</div></div></div>`).join("") : ""}</div>`;
   }).join("");
 }
 function hocaAcKapa(h) { acikHocalar.has(h) ? acikHocalar.delete(h) : acikHocalar.add(h); kutupCiz(); }
@@ -751,12 +810,22 @@ document.documentElement.style.setProperty("--yazi-boy", (+localStorage.getItem(
 if (localStorage.getItem("sm_zamansiz") === "1") $("metin").classList.add("zamansiz");
 gorunumYaz();
 
-async function okuyucuAc(id, baslangic) {
-  const kayit = (await indeksYukle()).find(x => x.id === id);
+let karsVeri = null, karsKayit = null; // karşılaştırılan ikinci sürüm
+async function okuyucuAc(id, baslangic, surum) {
+  await indeksYukle();
+  const ana = indeks.find(x => x.id === id);
+  const kayit = surum != null ? (surumler[id] || []).find(x => (x.surum || "") === surum) || ana : ana;
   if (!kayit) return toast("Kayıt bulunamadı");
-  okKayit = kayit; suankiI = -1; gorulduYap([id]);
+  const ayniSes = okKayit && okKayit.id === id && $("okuyucu").classList.contains("acik");
+  okKayit = kayit; suankiI = -1; gorulduYap([id]); karsVeri = null; karsKayit = null;
+  if (ayniSes) { // sadece sürüm değişti: sesi kesmeden metni yenile
+    $("metin").innerHTML = '<div class="bos"><span class="dondur"></span></div>'; surumCubukCiz();
+    try { okVeri = await metinJson(kayit.json); } catch (e) { $("metin").innerHTML = `<div class="bos">${kacis(e.message)}</div>`; return; }
+    metinCiz(); return;
+  }
   $("okBaslik").textContent = kayit.baslik || "Adsız";
   $("okBilgi").textContent = `${kayit.hoca} · ${DIL_AD[kayit.dil] || ""} · ${sure(kayit.sure_sn)}`;
+  surumCubukCiz();
   $("metin").innerHTML = '<div class="bos"><span class="dondur"></span></div>';
   $("okuyucu").classList.add("acik");
   history.pushState({ok: 1}, "");
@@ -785,11 +854,196 @@ function metinCiz() {
     }
     if (par.length && (x.bas - son > 2 || par.length >= 6)) bitir();
     if (!par.length) parBas = x.bas;
-    par.push(`<span class="p" data-i="${i}">${kacis(x.metin)}</span>`); son = x.son;
+    const icerik = x.k && x.k.some(w => w[4]) ? x.k.map(w => w[4] ? `<span class="suphe">${kacis(w[0])}</span>` : kacis(w[0])).join(" ") : kacis(x.metin);
+    par.push(`<span class="p" data-i="${i}">${icerik}</span>`); son = x.son;
   });
   bitir();
   $("metin").innerHTML = html || '<div class="bos">Bu kayıtta metin çıkmadı.</div>';
   spanlar = [...$("metin").querySelectorAll("span.p")];
+  $("metin").scrollTop = 0;
+}
+
+/* ---------- SÜRÜMLER: seçim, ana sürüm, başka modelle çevir ---------- */
+function surumAnahtar(x) { return x.surum || ""; }
+function surumCubukCiz() {
+  const l = surumler[okKayit.id] || [okKayit], ana = indeks.find(x => x.id === okKayit.id);
+  const anaK = ana ? surumAnahtar(ana) : "";
+  let h = l.map(x => {
+    const k = surumAnahtar(x), aktif = k === surumAnahtar(okKayit), b = karsKayit && k === surumAnahtar(karsKayit);
+    return `<button class="cip ${aktif ? "acik" : ""} ${b ? "b" : ""}" onclick="surumCipTik('${k}')">${k === anaK ? "★ " : ""}${kacis(surumAdi(x))}</button>`;
+  }).join("");
+  if (l.length > 1) {
+    h += `<button class="cip islem" onclick="karsilastirDegis()">${karsVeri ? "Karşılaştırmayı kapat" : "Karşılaştır"}</button>`;
+    h += `<button class="cip islem" onclick="birlestir()">Birleştir</button>`;
+    if (surumAnahtar(okKayit) !== anaK) h += `<button class="cip islem" onclick="anaYap()">★ Ana sürüm yap</button>`;
+  }
+  h += `<button class="cip islem" onclick="surumPanelAc(['${okKayit.id}'])">＋ Başka modelle çevir</button>`;
+  $("surumCubuk").innerHTML = h;
+}
+async function surumCipTik(k) {
+  if (karsVeri) { // karşılaştırma açıkken: ikinci sürümü değiştir
+    if (k === surumAnahtar(okKayit)) return;
+    karsKayit = surumler[okKayit.id].find(x => surumAnahtar(x) === k);
+    karsVeri = await metinJson(karsKayit.json); surumCubukCiz(); karsCiz(); return;
+  }
+  if (k !== surumAnahtar(okKayit)) okuyucuAc(okKayit.id, null, k);
+}
+async function anaYap() {
+  if (!ayar.anahtar) return toast("Bunun için Ayarlar'a anahtar girin");
+  try {
+    const yol = `${depo()}/contents/metinler/ana_surum.json`;
+    const d = await gh(`${yol}?ref=${encodeURIComponent(ayar.dal || "main")}`).catch(e => { if (e.kod === 404) return null; throw e; });
+    const m = d ? JSON.parse(b64Coz(d.content)) : {};
+    m[okKayit.id] = surumAnahtar(okKayit);
+    await gh(yol, {method: "PUT", body: {message: "Ana sürüm seçildi", content: b64Yap(JSON.stringify(m, null, 1)), branch: ayar.dal || "main", ...(d ? {sha: d.sha} : {})}});
+    anaSurum = m; await indeksYukle(true); surumCubukCiz(); toast("Ana sürüm: " + surumAdi(okKayit) + " (arama ve dışa aktarma bunu kullanır)", 4);
+  } catch (e) { toast(e.message, 4); }
+}
+let surumIds = [];
+function surumPanelAc(ids) {
+  if (!ayar.anahtar) return toast("Bunun için Ayarlar'a anahtar girin");
+  if (!ids.length) return;
+  surumIds = ids;
+  $("surumModel").innerHTML = $("modelSec").innerHTML.replace(/<option value="oto"[^<]*<\/option>/, "");
+  $("surumModel").value = localStorage.getItem("sm_surumModel") || "buzz-tr";
+  $("surumAlt").textContent = ids.length === 1 ? (indeks.find(x => x.id === ids[0]) || {}).baslik || "" : `${ids.length} metin`;
+  $("surumPanel").classList.add("acik");
+}
+async function surumBaslat() {
+  const m = $("surumModel").value, btn = $("surumBaslatBtn"); localStorage.setItem("sm_surumModel", m);
+  btn.disabled = true;
+  try {
+    await gh(`${depo()}/actions/workflows/metne-cevir.yml/dispatches`, {method: "POST", body: {ref: ayar.dal || "main", inputs: {secilen: surumIds.map(i => `${i}@${m}`).join(","), model: "large-v3"}}});
+    $("surumPanel").classList.remove("acik"); kutupSecim = false; kutupSecili.clear(); if (indeks) kutupCiz();
+    toast(`${surumIds.length} metin "${MODEL_AD[m] || m}" ile çevrilmeye başladı. İlerlemesi Gelenler'de görünür.`, 4.5);
+  } catch (e) { toast(e.message, 4); }
+  finally { btn.disabled = false; }
+}
+
+/* ---------- KARŞILAŞTIR: iki sürüm aynı saniyeye göre alt alta ---------- */
+function kelimeler(t) { return String(t || "").split(/\s+/).filter(Boolean); }
+function farkBul(a, b) { // kelime düzeyinde LCS: [["=",i,j], ["-",i], ["+",j]]
+  const na = a.map(normal), nb = b.map(normal), n = a.length, m = b.length;
+  const d = Array.from({length: n + 1}, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) d[i][j] = na[i] === nb[j] ? d[i + 1][j + 1] + 1 : Math.max(d[i + 1][j], d[i][j + 1]);
+  const ops = []; let i = 0, j = 0;
+  while (i < n && j < m) { if (na[i] === nb[j]) ops.push(["=", i++, j++]); else if (d[i + 1][j] >= d[i][j + 1]) ops.push(["-", i++]); else ops.push(["+", j++]); }
+  while (i < n) ops.push(["-", i++]); while (j < m) ops.push(["+", j++]);
+  return ops;
+}
+function parcayaDagit(A, B) { // B'nin parçalarını, ortası hangi A parçasına düşüyorsa ona bağla
+  const grup = A.map(() => []);
+  for (const y of B) {
+    const orta = (y.bas + y.son) / 2; let en = 0, enUz = Infinity;
+    for (let i = 0; i < A.length; i++) { const u = orta < A[i].bas ? A[i].bas - orta : orta > A[i].son ? orta - A[i].son : 0; if (u < enUz) { enUz = u; en = i; } if (u === 0) break; }
+    grup[en].push(y);
+  }
+  return grup;
+}
+async function karsilastirDegis() {
+  if (karsVeri) { karsVeri = null; karsKayit = null; surumCubukCiz(); metinCiz(); return; }
+  const diger = (surumler[okKayit.id] || []).filter(x => surumAnahtar(x) !== surumAnahtar(okKayit));
+  if (!diger.length) return;
+  karsKayit = diger[0];
+  try { karsVeri = await metinJson(karsKayit.json); } catch (e) { return toast(e.message, 4); }
+  surumCubukCiz(); karsCiz();
+}
+function karsCiz() {
+  const A = okVeri.parcalar || [], grup = parcayaDagit(A, karsVeri.parcalar || []);
+  let toplam = 0, fark = 0, html = "";
+  A.forEach((x, i) => {
+    const bMetin = grup[i].map(y => y.metin).join(" ");
+    if (x.arapca) { html += `<div class="kars ayni" data-t="${x.bas}"><span class="zm">${sure(x.bas)}</span><span class="ka">📖</span>${kacis(x.metin)}</div>`; return; }
+    const a = kelimeler(x.metin), b = kelimeler(bMetin), ops = farkBul(a, b);
+    let ha = "", hb = "", sil = 0, ekle = 0;
+    for (const o of ops) {
+      if (o[0] === "=") { ha += kacis(a[o[1]]) + " "; hb += kacis(b[o[2]]) + " "; }
+      else if (o[0] === "-") { ha += `<del>${kacis(a[o[1]])}</del> `; sil++; }
+      else { hb += `<ins>${kacis(b[o[1]])}</ins> `; ekle++; }
+    }
+    const degisik = Math.max(sil, ekle); // bir kelimenin değişmesi 1 fark sayılır
+    toplam += Math.max(a.length, b.length); fark += degisik;
+    html += `<div class="kars ${degisik ? "" : "ayni"}" data-t="${x.bas}"><span class="zm">${sure(x.bas)}${degisik ? "" : " · aynı ✓"}</span>
+      <div><span class="ka">A</span>${ha}</div><div class="satirB"><span class="ka">B</span>${hb || "<i>—</i>"}</div></div>`;
+  });
+  const oran = toplam ? Math.round(100 * fark / toplam) : 0;
+  $("metin").innerHTML = `<div class="kart" style="font-size:14px"><b>A:</b> ${kacis(surumAdi(okKayit))} &nbsp; <b>B:</b> ${kacis(surumAdi(karsKayit))}<br>
+    Farklı kelime oranı: <b>%${oran}</b>. <span style="background:#fbe3e0">kırmızı</span> = sadece A'da, <span style="background:#d9f2e4">yeşil</span> = sadece B'de.
+    Satıra dokununca ses o saniyeden çalar. Diğer sürüm düğmesine dokunarak B'yi değiştirebilirsiniz.</div>` + html;
+  spanlar = [];
+}
+$("metin").addEventListener("click", e => {
+  const k = e.target.closest(".kars"); if (k && karsVeri) gitVeCal(+k.dataset.t);
+});
+
+/* ---------- BİRLEŞTİR (elle): farklı kelimelerde hangi model daha eminse onunki ---------- */
+async function birlestir() {
+  if (!ayar.anahtar) return toast("Bunun için Ayarlar'a anahtar girin");
+  const l = (surumler[okKayit.id] || []).filter(x => x.surum !== "birlesik");
+  if (l.length < 2) return toast("Birleştirmek için en az iki model sürümü gerekir");
+  // A = şu an açık olan (birleşik değilse), B = karşılaştırılan ya da diğeri
+  const A = okKayit.surum === "birlesik" ? l[0] : okKayit;
+  const B = karsKayit && karsKayit.surum !== "birlesik" && surumAnahtar(karsKayit) !== surumAnahtar(A) ? karsKayit : l.find(x => surumAnahtar(x) !== surumAnahtar(A));
+  if (!confirm(`"${surumAdi(A)}" ile "${surumAdi(B)}" birleştirilsin mi?\nFarklı kelimelerde hangi model daha eminse onunki seçilir; ikisinin de emin olmadığı yerler sarı işaretlenir.`)) return;
+  let va, vb;
+  try { [va, vb] = await Promise.all([metinJson(A.json), metinJson(B.json)]); } catch (e) { return toast(e.message, 4); }
+  const kelimeli = v => (v.parcalar || []).some(x => x.k && x.k.length);
+  if (!kelimeli(va) || !kelimeli(vb)) return toast("Bu sürümlerde kelime güven puanı yok (eski çeviri ya da Omnilingual). Whisper tabanlı bir modelle yeniden çevirin.", 6);
+  const sonuc = birlesikHesapla(va.parcalar, vb.parcalar);
+  const veri = {...va, surum: "birlesik", model: "birlesik", kaynaklar: [surumAnahtar(A) || A.model, surumAnahtar(B) || B.model],
+    tarih: new Date().toISOString().slice(0, 10), parcalar: sonuc.parcalar, birlestirme: sonuc.ozet};
+  try {
+    const klasor = A.json.split("/").slice(0, -1).join("/");
+    const ad = String(va.baslik || "metin").replace(/[^\p{L}\p{N}_\s\-.]/gu, "").replace(/\s+/g, " ").trim().slice(0, 80) || "metin";
+    const yol = `${klasor}/${ad} [${okKayit.id}~birlesik].json`;
+    const ref = `?ref=${encodeURIComponent(ayar.dal || "main")}`, api = p => `${depo()}/contents/${yolKodla(p)}`;
+    const eski = await gh(api(yol) + ref).catch(e => { if (e.kod === 404) return null; throw e; });
+    await gh(api(yol), {method: "PUT", body: {message: "Birleşik sürüm", content: b64Yap(JSON.stringify(veri)), branch: ayar.dal || "main", ...(eski ? {sha: eski.sha} : {})}});
+    for (let deneme = 0; deneme < 3; deneme++) { // index.json'a ekle
+      const d = await gh(api("metinler/index.json") + ref);
+      const liste = JSON.parse(b64Coz(d.content)).filter(x => !(x.id === okKayit.id && x.surum === "birlesik"));
+      liste.push({id: okKayit.id, surum: "birlesik", model: "birlesik", baslik: va.baslik, hoca: va.hoca, kaynak: va.kaynak, dil: va.dil,
+        sure_sn: va.sure_sn, tarih: veri.tarih, ses_dosyasi: va.ses_dosyasi, parca_sayisi: sonuc.parcalar.length, json: yol, txt: ""});
+      try { await gh(api("metinler/index.json"), {method: "PUT", body: {message: "Birleşik sürüm dizine eklendi", content: b64Yap(JSON.stringify(liste, null, 1)), branch: ayar.dal || "main", sha: d.sha}}); break; }
+      catch (e) { if (e.kod !== 409 && e.kod !== 422) throw e; }
+    }
+    bellek.delete(yol); try { const c = await caches.open("sm-metin-v1"); (await c.keys()).forEach(r => { if (decodeURIComponent(r.url).includes("~birlesik")) c.delete(r); }); } catch (e) {}
+    await indeksYukle(true);
+    toast(`Birleştirildi: ${sonuc.ozet.degisen} yerde ${surumAdi(B)} seçildi, ${sonuc.ozet.suphe} şüpheli yer sarı.`, 5);
+    okuyucuAc(okKayit.id, null, "birlesik");
+  } catch (e) { toast(e.message, 5); }
+}
+function birlesikHesapla(Ap, Bp) {
+  const ort = l => l.length ? l.reduce((t, w) => t + (w[3] ?? 0.5), 0) / l.length : null;
+  // B'nin kelimelerini A parçalarına dağıt
+  const bKel = Bp.filter(y => !y.arapca).flatMap(y => y.k || []).map(w => ({bas: w[1], son: w[2], w}));
+  const grup = parcayaDagit(Ap, bKel);
+  let degisen = 0, suphe = 0, ayni = 0;
+  const parcalar = Ap.map((x, i) => {
+    if (x.arapca || !x.k || !x.k.length) return x; // ayetler ve kelimesiz parçalar olduğu gibi
+    const a = x.k, b = grup[i].map(g => g.w);
+    const ops = farkBul(a.map(w => w[0]), b.map(w => w[0]));
+    const cikti = []; let blokA = [], blokB = [];
+    const blokBitir = () => {
+      if (!blokA.length && !blokB.length) return;
+      const pa = ort(blokA), pb = ort(blokB);
+      let secilen, emin;
+      if (!blokA.length) { secilen = pb >= 0.75 ? blokB : []; emin = true; }          // sadece B duymuş: çok eminse ekle
+      else if (!blokB.length) { secilen = pa >= 0.35 ? blokA : []; emin = pa >= 0.6; } // sadece A duymuş
+      else { secilen = pb > pa ? blokB : blokA; emin = Math.max(pa, pb) >= 0.6; }
+      if (secilen === blokB && blokB.length) degisen++;
+      if (!emin && secilen.length) suphe++;
+      for (const w of secilen) cikti.push(emin ? w.slice(0, 4) : [...w.slice(0, 4), 1]);
+      blokA = []; blokB = [];
+    };
+    for (const o of ops) {
+      if (o[0] === "=") { blokBitir(); const wa = a[o[1]], wb = b[o[2]]; cikti.push((wb[3] ?? 0) > (wa[3] ?? 0) ? [wa[0], wa[1], wa[2], wb[3]] : wa.slice(0, 4)); ayni++; }
+      else if (o[0] === "-") blokA.push(a[o[1]]); else blokB.push(b[o[1]]);
+    }
+    blokBitir();
+    return {...x, metin: cikti.map(w => w[0]).join(" "), k: cikti};
+  });
+  return {parcalar, ozet: {degisen, suphe, ayni}};
 }
 $("metin").addEventListener("click", e => {
   const s = e.target.closest("span.p"); if (!s) return;

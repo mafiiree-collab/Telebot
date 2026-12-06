@@ -55,6 +55,12 @@ Dile özel ve Omnilingual modellerde dil tespiti ve ayet bulma için ayrıca gen
 - Okumak için anahtar gerekmez; çeviri başlatmak/durdurmak için Ayarlar'a GitHub anahtarı (classic token: repo + workflow) girilir
 - Uygulama dosyaları her değiştiğinde APK kendiliğinden derlenir (elle de: Actions → **APK Derle**); APK, Releases → **apk** altına konur
 
+## Sürümler, karşılaştırma, birleştirme
+- Bitmiş bir metni **başka modelle çevir** (okuyucudan tek tek, Kütüphane'de **Seç** ile toplu): eski metin silinmez, `[kimlik~model]` adıyla yeni sürüm olur.
+- Okuyucuda sürüm düğmeleri; **Karşılaştır**: iki sürüm aynı saniyeye göre alt alta, farklı kelimeler renkli, farklı kelime oranı.
+- **Birleştir** (sadece elle): farklı kelimelerde hangi model daha eminse (Whisper kelime güven puanı) onunki seçilir; ikisinin de emin olmadığı yerler sarı işaretlenir. Sonuç `[kimlik~birlesik]` sürümü.
+- **★ Ana sürüm yap**: arama ve dışa aktarma bu sürümü kullanır (`metinler/ana_surum.json`).
+
 ## Dosyalar
 - `linkler.txt` → sıradaki sesler (bot doldurur)
 - `metinler/` → çıkan metinler: .txt, .srt (zamanlı), .json
