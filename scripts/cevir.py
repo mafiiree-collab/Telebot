@@ -294,14 +294,19 @@ def ayetleri_isle(model, ses, parcalar, dil, il=None):
     return sonuc
 
 
+def anahtar(a):
+    """Dosya anahtarı: ilk çeviri 'id', başka modelle yapılan sürüm 'id~model'."""
+    return f"{a.id}~{a.surum}" if a.surum else a.id
+
+
 def yarim_kaydet(a, baslik, dil, parcalar, offset, sure_sn, durdurma, onceki, ceviri_bitti=False):
     """Süre dolunca / durdurulunca o ana kadarki metni saklar; sonraki turda kaldığı yerden devam edilir."""
     Path("yarim").mkdir(exist_ok=True)
-    v = {"id": a.id, "url": a.url, "baslik": baslik, "hoca": a.hoca, "dil": dil, "model": a.model,
+    v = {"id": a.id, "surum": a.surum, "url": a.url, "baslik": baslik, "hoca": a.hoca, "dil": dil, "model": a.model,
          "offset": round(offset, 2), "sure_sn": round(sure_sn, 1), "durdurma": durdurma,
          "ceviri_bitti": ceviri_bitti, "tur": (onceki or {}).get("tur", 0) + 1,
          "tarih": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M"), "parcalar": parcalar}
-    Path("yarim", f"{a.id}.json").write_text(json.dumps(v, ensure_ascii=False), encoding="utf-8")
+    Path("yarim", f"{anahtar(a)}.json").write_text(json.dumps(v, ensure_ascii=False), encoding="utf-8")
     print(f"YARIM KAYDEDİLDİ ({durdurma}): {zaman(offset)} / {zaman(sure_sn)} — {len(parcalar)} parça")
 
 
@@ -314,17 +319,20 @@ def main():
     p.add_argument("--id", required=True)
     p.add_argument("--model", default="large-v3")
     p.add_argument("--cikti", default="cikti")
+    p.add_argument("--surum", default="", help="Doluysa bitmiş sesin bu modelle yeni sürümü yapılır (eskisi kalır)")
     a = p.parse_args()
 
     # Daha önce yarım kaldıysa kaldığı yerden devam
     onceki = None
-    yf = Path(__file__).resolve().parent.parent / "yarim" / f"{a.id}.json"
+    yf = Path(__file__).resolve().parent.parent / "yarim" / f"{anahtar(a)}.json"
     if yf.exists():
         onceki = json.loads(yf.read_text(encoding="utf-8"))
         a.model = onceki.get("model") or a.model
         print(f"Kaldığı yerden devam: {zaman(onceki.get('offset', 0))} (tur {onceki.get('tur', 1) + 1})")
 
     il = ilerleme.Ilerleme(a.id, a.baslik or (onceki or {}).get("baslik") or "", a.hoca, a.model)
+    if a.surum:
+        il.guncelle(surum=a.surum)
     try:
         _calis(a, il, onceki)
     finally:
@@ -378,13 +386,18 @@ def _calis(a, il, onceki):
                 vad_filter=True,
                 initial_prompt=IPUCU[dil],
                 condition_on_previous_text=False,
+                **({"word_timestamps": True} if hasattr(model, "m") else {}),  # kelime güven puanları (Birleştir için)
             )
             son = offset
             for s in segmentler:
                 metin = s.text.strip()
                 bas, bit = s.start + offset, s.end + offset
                 if metin:
-                    parcalar.append({"bas": round(bas, 2), "son": round(bit, 2), "metin": metin})
+                    x = {"bas": round(bas, 2), "son": round(bit, 2), "metin": metin}
+                    if getattr(s, "words", None):  # [kelime, başlangıç, bitiş, güven]
+                        x["k"] = [[w.word.strip(), round(w.start + offset, 2), round(w.end + offset, 2), round(w.probability, 3)]
+                                  for w in s.words if w.word.strip()]
+                    parcalar.append(x)
                     print(f"[{zaman(bas)}] {metin}")
                 son = bit
                 il.guncelle("çevriliyor", 90 * bit / sure_sn)
@@ -405,7 +418,7 @@ def _calis(a, il, onceki):
 
     hedef = Path(a.cikti) / temiz_ad(a.hoca)
     hedef.mkdir(parents=True, exist_ok=True)
-    ad = f"{temiz_ad(baslik)} [{a.id}]"
+    ad = f"{temiz_ad(baslik)} [{anahtar(a)}]"
     sure = zaman(sure_sn)
     tarih = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
@@ -444,7 +457,7 @@ def _calis(a, il, onceki):
     # 3) Makine için (uygulama, arama)
     with open(hedef / f"{ad}.json", "w", encoding="utf-8") as f:
         json.dump({
-            "id": a.id, "baslik": baslik, "hoca": a.hoca, "kaynak": a.url,
+            "id": a.id, "surum": a.surum, "baslik": baslik, "hoca": a.hoca, "kaynak": a.url,
             "dil": dil, "sure_sn": round(sure_sn, 1), "model": a.model,
             "tarih": tarih, "ses_dosyasi": ses_dosyasi, "parcalar": parcalar,
             "tur": (onceki or {}).get("tur", 0) + 1,

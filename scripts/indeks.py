@@ -18,7 +18,8 @@ def main():
             continue
         yol = js.relative_to(KOK).as_posix()
         liste.append({
-            "id": v.get("id"), "baslik": v.get("baslik"), "hoca": v.get("hoca"),
+            "id": v.get("id"), "surum": v.get("surum", ""), "model": v.get("model"),
+            "baslik": v.get("baslik"), "hoca": v.get("hoca"),
             "kaynak": v.get("kaynak"), "dil": v.get("dil"), "sure_sn": v.get("sure_sn"),
             "tarih": v.get("tarih"), "ses_dosyasi": v.get("ses_dosyasi"),
             "parca_sayisi": len(v.get("parcalar") or []),

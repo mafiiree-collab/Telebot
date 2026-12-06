@@ -46,7 +46,7 @@ def oku():
 
 
 def bitmis_mi(i: str) -> bool:
-    return METINLER.exists() and any(METINLER.rglob(f"*{i}*.json"))
+    return METINLER.exists() and any(METINLER.rglob(f"*[[]{i}[]].json"))
 
 
 def hatalilar():
@@ -55,33 +55,56 @@ def hatalilar():
     return set(f.read_text(encoding="utf-8").split()) if f.exists() else set()
 
 
-def yarim_bilgisi(i: str):
-    f = KOK / "yarim" / f"{i}.json"
+def yarim_bilgisi(anahtar: str):
+    f = KOK / "yarim" / f"{anahtar}.json"
     try:
         return json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
     except Exception:
         return None
 
 
+def surum_var_mi(i: str, model: str) -> bool:
+    return METINLER.exists() and any(METINLER.rglob(f"*[[]{i}~{model}[]].json"))
+
+
 def main():
-    """SECILEN='hepsi' → bekleyen hepsi (hatalılar hariç); 'id1,id2' → sadece onlar (hatalı olsa da)."""
+    """SECILEN: 'hepsi' → bekleyen hepsi (hatalılar hariç)
+                'id1,id2'     → sadece onlar (hatalı olsa da)
+                'id@model'    → bitmiş bir sesi başka modelle çevir (yeni sürüm, eskisi silinmez)"""
     secilen = (os.environ.get("SECILEN") or "hepsi").strip()
-    acik = None if secilen.lower() in ("", "hepsi") else {x.strip() for x in secilen.split(",") if x.strip()}
-    gorulen = set() if acik else hatalilar()
-    liste = []
+    hepsi = secilen.lower() in ("", "hepsi")
+    acik, surumler = set(), {}
+    for x in ([] if hepsi else secilen.split(",")):
+        x = x.strip()
+        if "@" in x:
+            i, m = x.split("@", 1)
+            surumler.setdefault(i, []).append(m)
+        elif x:
+            acik.add(x)
+    gorulen = hatalilar() if hepsi else set()
+    liste, eklenen = [], set()
     for is_ in oku():
         i = is_["id"]
-        if i in gorulen or (acik is not None and i not in acik) or bitmis_mi(i):
+        if i in eklenen:
             continue
-        gorulen.add(i)
+        eklenen.add(i)
+        # Yeni sürüm istekleri
+        for m in surumler.get(i, []):
+            if surum_var_mi(i, m):
+                print(f"  {i}: '{m}' sürümü zaten var, atlandı")
+                continue
+            y = yarim_bilgisi(f"{i}~{m}")
+            liste.append({**is_, "model": m, "surum": m, "devam": bool(y)})
+        # Normal çeviri
+        if (not hepsi and i not in acik) or i in gorulen or bitmis_mi(i):
+            continue
         y = yarim_bilgisi(i)
-        is_["model"] = (y or {}).get("model", "")  # yarım kalan, başladığı modelle devam eder
-        is_["devam"] = bool(y)
-        liste.append(is_)
+        liste.append({**is_, "model": (y or {}).get("model", ""), "surum": "", "devam": bool(y)})
     liste = liste[:EN_FAZLA]
     print(f"Çevrilecek ses sayısı: {len(liste)}")
     for x in liste:
-        print(f"  [{x['dil']}] {x['hoca']}: {x['url']}" + ("  (kaldığı yerden devam)" if x["devam"] else ""))
+        print(f"  [{x['dil']}] {x['hoca']}: {x['url']}" + (f"  → yeni sürüm: {x['surum']}" if x["surum"] else "")
+              + ("  (kaldığı yerden devam)" if x["devam"] else ""))
     cikis = os.environ.get("GITHUB_OUTPUT")
     if cikis:
         with open(cikis, "a", encoding="utf-8") as f:

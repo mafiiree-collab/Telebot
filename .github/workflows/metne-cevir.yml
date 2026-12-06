@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       secilen:
-        description: "Çevrilecekler: 'hepsi' ya da virgülle ayrılmış kimlikler"
+        description: "Çevrilecekler: 'hepsi', virgülle kimlikler, ya da başka modelle yeni sürüm için 'kimlik@model'"
         default: "hepsi"
         type: string
       model:
@@ -93,17 +93,18 @@ jobs:
           HOCA: ${{ matrix.hoca }}
           BASLIK: ${{ matrix.baslik }}
           ID: ${{ matrix.id }}
+          SURUM: ${{ matrix.surum }}
           SECILI_MODEL: ${{ env.SECILI }}
           ILERLEME_ISSUE: ${{ needs.hazirla.outputs.issue }}
           GH_TOKEN: ${{ github.token }}
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           TG_API_ID: ${{ secrets.TG_API_ID }}
           TG_API_HASH: ${{ secrets.TG_API_HASH }}
-        run: python scripts/cevir.py --url "$URL" --dil "$DIL" --hoca "$HOCA" --baslik "$BASLIK" --id "$ID" --model "$SECILI_MODEL" --cikti cikti
+        run: python scripts/cevir.py --url "$URL" --dil "$DIL" --hoca "$HOCA" --baslik "$BASLIK" --id "$ID" --surum "$SURUM" --model "$SECILI_MODEL" --cikti cikti
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: metin-${{ matrix.id }}
+          name: metin-${{ matrix.id }}-${{ matrix.surum }}
           path: |
             cikti/
             ses/
