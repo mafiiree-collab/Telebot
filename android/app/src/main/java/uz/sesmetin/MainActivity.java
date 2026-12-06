@@ -6,6 +6,9 @@ import android.content.ClipboardManager;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.Configuration;
+import android.graphics.Color;
+import android.view.View;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -17,7 +20,6 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.Toast;
 
 import androidx.webkit.WebViewAssetLoader;
 
@@ -39,13 +41,14 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle kayit) {
         super.onCreate(kayit);
-        getWindow().setStatusBarColor(0xFF0F7A5C);
+        getWindow().setStatusBarColor(sistemKoyuMu() ? 0xFF1C3A30 : 0xFF0F7A5C);
 
         final WebViewAssetLoader yukleyici = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
                 .build();
 
         web = new WebView(this);
+        web.setBackgroundColor(sistemKoyuMu() ? 0xFF0F1513 : 0xFFF4F6F5); // açılışta beyaz parlama olmasın
         setContentView(web);
 
         WebSettings s = web.getSettings();
@@ -144,11 +147,27 @@ public class MainActivity extends Activity {
         });
     }
 
+    private boolean sistemKoyuMu() {
+        return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    /** Telefonun koyu modu değişince sayfa temasını yenile (tema "Sistem" ise) */
+    @Override
+    public void onConfigurationChanged(Configuration c) {
+        super.onConfigurationChanged(c);
+        js("window.temaUygula && window.temaUygula()");
+    }
+
+    /** Uygulama içi bildirim (telefonun Toast penceresi yerine) */
+    private void bildir(String mesaj) {
+        js("window.toast && window.toast(" + JSONObject.quote(mesaj) + ")");
+    }
+
     private void disAc(String url) {
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
         } catch (Exception e) {
-            Toast.makeText(this, "Açılamadı", Toast.LENGTH_SHORT).show();
+            bildir("Açılamadı");
         }
     }
 
@@ -203,6 +222,29 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public boolean sistemKoyu() {
+            return sistemKoyuMu();
+        }
+
+        /** Durum çubuğu ve alt gezinme çubuğu renkleri temaya uysun */
+        @JavascriptInterface
+        public void durumCubugu(String ust, String alt, boolean koyuIkon) {
+            runOnUiThread(() -> {
+                try {
+                    getWindow().setStatusBarColor(Color.parseColor(ust));
+                    getWindow().setNavigationBarColor(Color.parseColor(alt));
+                    web.setBackgroundColor(Color.parseColor(alt));
+                    View d = getWindow().getDecorView();
+                    int bayrak = d.getSystemUiVisibility();
+                    if (Build.VERSION.SDK_INT >= 26) {
+                        bayrak = koyuIkon ? (bayrak | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR) : (bayrak & ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+                    }
+                    d.setSystemUiVisibility(bayrak & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR); // üst çubuk her zaman renkli, ikonlar beyaz
+                } catch (Exception ignored) { }
+            });
+        }
+
+        @JavascriptInterface
         public void dosyaSec() {
             runOnUiThread(() -> {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
@@ -214,7 +256,7 @@ public class MainActivity extends Activity {
                 try {
                     startActivityForResult(i, DOSYA_SEC);
                 } catch (Exception e) {
-                    Toast.makeText(MainActivity.this, "Dosya seçici açılamadı", Toast.LENGTH_SHORT).show();
+                    bildir("Dosya seçici açılamadı");
                 }
             });
         }

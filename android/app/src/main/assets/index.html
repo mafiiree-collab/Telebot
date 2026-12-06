@@ -9,13 +9,12 @@
   --bg:#f4f6f5; --kart:#fff; --yazi:#16201c; --soluk:#66756f; --cizgi:#e1e7e4;
   --ana:#0f7a5c; --ana2:#e3f3ed; --hata:#c0392b; --uyari:#b7791f; --vurgu:#fff1b8;
 }
-@media (prefers-color-scheme:dark){
-  :root{--bg:#0f1513;--kart:#18211e;--yazi:#e6eeea;--soluk:#93a39c;--cizgi:#26322e;--ana:#3fbf93;--ana2:#1c3a30;--vurgu:#5a4d10}
-}
+html[data-tema=koyu]{--bg:#0f1513;--kart:#18211e;--yazi:#e6eeea;--soluk:#93a39c;--cizgi:#26322e;--ana:#3fbf93;--ana2:#1c3a30;--vurgu:#5a4d10}
+
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--yazi);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}
-header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:12px 16px;background:var(--ana);color:#fff}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:12px 16px;background:var(--ust,var(--ana));color:#fff}
 header h1{flex:1;margin:0;font-size:19px;font-weight:650}
 .ikon{background:none;border:0;padding:6px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:inherit}
 .ikon svg{width:24px;height:24px}
@@ -26,7 +25,7 @@ label{display:block;font-size:13px;color:var(--soluk);margin:10px 0 4px}
 input[type=text],input[type=password],input[type=search],select,textarea{width:100%;padding:11px 12px;border:1px solid var(--cizgi);border-radius:10px;background:var(--bg);outline:none}
 input:focus,select:focus,textarea:focus{border-color:var(--ana)}
 textarea{min-height:90px;resize:vertical}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 16px;border-radius:10px;border:0;background:var(--ana);color:#fff;font-weight:600;cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 16px;border-radius:10px;border:0;background:var(--ana);color:var(--ana-yazi,#fff);font-weight:600;cursor:pointer}
 .btn.ikinci{background:var(--ana2);color:var(--ana)}
 .btn.kucuk{padding:6px 10px;font-size:13px;border-radius:8px}
 .btn.tam{width:100%}
@@ -34,7 +33,7 @@ textarea{min-height:90px;resize:vertical}
 .satir{display:flex;gap:8px;align-items:center}
 .secim{display:flex;background:var(--bg);border:1px solid var(--cizgi);border-radius:10px;padding:3px}
 .secim button{flex:1;border:0;background:none;padding:8px 4px;border-radius:8px;cursor:pointer;font-size:14px}
-.secim button.acik{background:var(--ana);color:#fff;font-weight:600}
+.secim button.acik{background:var(--ana);color:var(--ana-yazi,#fff);font-weight:600}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;background:var(--kart);border-top:1px solid var(--cizgi);padding-bottom:env(safe-area-inset-bottom)}
 nav button{flex:1;border:0;background:none;padding:8px 0 10px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--soluk);cursor:pointer}
 nav button svg{width:24px;height:24px}
@@ -76,7 +75,7 @@ mark{background:var(--vurgu);color:inherit;border-radius:3px;padding:0 1px}
 #oynatici input[type=range]{width:100%;accent-color:var(--ana)}
 #oynatici .kontrol{display:flex;align-items:center;justify-content:space-between;gap:6px}
 #oynatici .zaman{font-size:12px;color:var(--soluk);min-width:52px;text-align:center}
-.oynat{width:52px;height:52px;border-radius:50%;background:var(--ana);color:#fff;border:0;display:grid;place-items:center;cursor:pointer}
+.oynat{width:52px;height:52px;border-radius:50%;background:var(--ana);color:var(--ana-yazi,#fff);border:0;display:grid;place-items:center;cursor:pointer}
 .oynat svg{width:28px;height:28px}
 .ayet{margin:0 0 16px;padding:12px 14px;border-radius:12px;background:var(--ana2);border-right:4px solid var(--ana)}
 .ayet .ar{display:block;direction:rtl;text-align:right;font-family:"Amiri","Scheherazade New","Noto Naskh Arabic",serif;font-size:1.35em;line-height:2}
@@ -86,7 +85,8 @@ mark{background:var(--vurgu);color:inherit;border-radius:3px;padding:0 1px}
 .gel{display:flex;gap:10px;align-items:flex-start;padding:12px;background:var(--kart);border:1px solid var(--cizgi);border-radius:12px;margin-bottom:8px}
 .gel.secili{border-color:var(--ana);background:var(--ana2)}
 .gel.kirmizi{border-color:var(--hata);background:#fdecea}
-@media (prefers-color-scheme:dark){.gel.kirmizi{background:#3a1a17}}
+html[data-tema=koyu] .gel.kirmizi{background:#3a1a17}
+
 .gel input[type=checkbox]{width:22px;height:22px;margin-top:2px;accent-color:var(--ana);flex:none}
 .gel .govde{flex:1;min-width:0}
 .cubuk{height:8px;border-radius:8px;background:var(--cizgi);overflow:hidden;margin:6px 0 2px}
@@ -102,7 +102,7 @@ mark{background:var(--vurgu);color:inherit;border-radius:3px;padding:0 1px}
 .ray-btn{position:relative;border:0;background:none;border-radius:12px;padding:7px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--yazi);cursor:pointer}
 .ray-btn svg{width:22px;height:22px}
 .ray-btn:active{background:var(--ana2)}
-.ray-btn.ana{background:var(--ana);color:#fff}
+.ray-btn.ana{background:var(--ana);color:var(--ana-yazi,#fff)}
 .ray-btn.donustur:not(:disabled){background:var(--ana2);color:var(--ana);font-weight:700}
 .ray-btn:disabled{opacity:.35}
 .ray-btn.acik{color:var(--ana);font-weight:700}
@@ -117,7 +117,7 @@ mark{background:var(--vurgu);color:inherit;border-radius:3px;padding:0 1px}
 .surum-cubuk{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;border-bottom:1px solid var(--cizgi);background:var(--kart);align-items:center}
 .surum-cubuk:empty{display:none}
 .cip{flex:none;border:1px solid var(--cizgi);background:var(--bg);border-radius:20px;padding:5px 11px;font-size:13px;cursor:pointer;white-space:nowrap}
-.cip.acik{background:var(--ana);border-color:var(--ana);color:#fff;font-weight:600}
+.cip.acik{background:var(--ana);border-color:var(--ana);color:var(--ana-yazi,#fff);font-weight:600}
 .cip.b{background:#fdf1d8;border-color:var(--uyari);color:#7a4f0c;font-weight:600}
 .cip.islem{background:var(--ana2);color:var(--ana);border-color:transparent;font-weight:600}
 .kars{padding:10px 0;border-bottom:1px solid var(--cizgi);cursor:pointer}
@@ -127,7 +127,10 @@ mark{background:var(--vurgu);color:inherit;border-radius:3px;padding:0 1px}
 .kars del{background:#fbe3e0;text-decoration:none;border-radius:3px}
 .kars.ayni .satirB{display:none}
 .suphe{background:#fff1b8;border-bottom:2px dotted var(--uyari);border-radius:2px}
-@media (prefers-color-scheme:dark){.suphe{background:#5a4d10}.kars ins{background:#1f4a35}.kars del{background:#4a1f1b}}
+html[data-tema=koyu] .suphe{background:#5a4d10}
+html[data-tema=koyu] .kars ins{background:#1f4a35}
+html[data-tema=koyu] .kars del{background:#4a1f1b}
+
 .model-btn{display:flex;align-items:center;gap:6px;max-width:52%;padding:7px 10px 7px 12px;border:1px solid var(--cizgi);border-radius:20px;background:var(--kart);font-size:13px;font-weight:600;color:var(--ana);cursor:pointer}
 .model-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .model-btn svg{width:16px;height:16px;flex:none}
@@ -146,7 +149,21 @@ mark{background:var(--vurgu);color:inherit;border-radius:3px;padding:0 1px}
 .etiket.yesil{background:#e3f3ed;border-color:#bfe3d4;color:#0f7a5c}
 .etiket.sari{background:#fdf1d8;border-color:#f1d9a6;color:#8a5a0c}
 .etiket.mavi{background:#e6effd;border-color:#c7d8f7;color:#2a5bb5}
-@media (prefers-color-scheme:dark){.etiket.yesil{background:#1c3a30;border-color:#2b5a49;color:#7fd9b5}.etiket.sari{background:#3d3110;border-color:#5c4a17;color:#f0c46a}.etiket.mavi{background:#1b2a44;border-color:#2c4268;color:#9fbff5}}
+html[data-tema=koyu] .etiket.yesil{background:#1c3a30;border-color:#2b5a49;color:#7fd9b5}
+html[data-tema=koyu] .etiket.sari{background:#3d3110;border-color:#5c4a17;color:#f0c46a}
+html[data-tema=koyu] .etiket.mavi{background:#1b2a44;border-color:#2c4268;color:#9fbff5}
+
+.renkler{display:flex;gap:12px;flex-wrap:wrap}
+.renk{width:40px;height:40px;border-radius:50%;border:3px solid transparent;cursor:pointer;position:relative;box-shadow:0 0 0 1px var(--cizgi)}
+.renk.secili{border-color:var(--kart);box-shadow:0 0 0 2px var(--yazi)}
+/* Onay ve seçim pencereleri (telefonun kendi pencereleri yerine) */
+#onay{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:24px}
+#onay.acik{display:flex}
+#onay .kutu{background:var(--kart);color:var(--yazi);width:100%;max-width:420px;border-radius:20px;padding:22px 20px 16px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+#onay h3{margin:0 0 8px;font-size:18px}
+#onay p{margin:0 0 18px;color:var(--soluk);font-size:15px;line-height:1.5;white-space:pre-line}
+#onay .btn.tehlike{background:var(--hata)}
+#secimPanel{z-index:45}
 /* Ayarlar */
 #modelPanel{z-index:40}
 .alt-panel{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.45);display:none;align-items:flex-end}
@@ -232,7 +249,8 @@ mark{background:var(--vurgu);color:inherit;border-radius:3px;padding:0 1px}
     <div class="kart">
       <input type="search" id="araKutu" placeholder="Kelime veya konu yazın… (örn. sabır)" onkeydown="if(event.key==='Enter')ara()">
       <div class="satir" style="margin-top:8px">
-        <select id="araHoca"></select>
+        <button class="model-btn genis" style="flex:1;font-size:14px;padding:9px 12px" id="araHocaBtn" onclick="hocaSec('araHoca')"><span>Tüm hocalar</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg></button>
+        <select id="araHoca" hidden></select>
         <button class="btn" onclick="ara()">Ara</button>
       </div>
       <div class="kucuk-yazi" id="araDurum" style="margin-top:8px">Tüm metinlerde arar; sonuca dokununca ses o saniyeden çalar.</div>
@@ -299,7 +317,8 @@ mark{background:var(--vurgu);color:inherit;border-radius:3px;padding:0 1px}
       <div id="secilenDosyalar"></div>
     </div>
     <label for="ekleHoca">Hoca</label>
-    <select id="ekleHoca" onchange="$('ekleYeniHoca').style.display=this.value==='__yeni'?'block':'none'"></select>
+    <button class="model-btn genis" id="ekleHocaBtn" onclick="hocaSec('ekleHoca')"><span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg></button>
+    <select id="ekleHoca" hidden onchange="$('ekleYeniHoca').style.display=this.value==='__yeni'?'block':'none';secimBtnYaz()"></select>
     <input type="text" id="ekleYeniHoca" placeholder="Yeni hocanın adı" style="display:none;margin-top:8px">
     <label>Dil</label>
     <div class="secim" id="ekleDil">
@@ -313,6 +332,21 @@ mark{background:var(--vurgu);color:inherit;border-radius:3px;padding:0 1px}
       <button class="btn ikinci" style="flex:1" onclick="ekleKapat()">Kapat</button>
       <button class="btn" style="flex:2" id="ekleBtn" onclick="ekleKaydet()">Gelenler'e ekle</button>
     </div>
+  </div>
+</div>
+
+<!-- ONAY PENCERESİ -->
+<div id="onay"><div class="kutu">
+  <h3 id="onayBaslik"></h3><p id="onayMetin"></p>
+  <div class="satir"><button class="btn ikinci" style="flex:1" id="onayHayir">Vazgeç</button><button class="btn" style="flex:1" id="onayEvet">Evet</button></div>
+</div></div>
+
+<!-- GENEL SEÇİM PANELİ (hoca seçimi vb.) -->
+<div id="secimPanel" class="alt-panel" onclick="if(event.target===this)secimKapat(null)">
+  <div class="panel">
+    <div class="tutamak"></div>
+    <h2 style="margin:0 0 10px" id="secimBaslik"></h2>
+    <div id="secimListe"></div>
   </div>
 </div>
 
@@ -367,6 +401,16 @@ mark{background:var(--vurgu);color:inherit;border-radius:3px;padding:0 1px}
 <div id="ayarlar" onclick="if(event.target===this)ayarKapat()">
   <div class="panel">
     <h2 style="margin:0 0 4px">Ayarlar</h2>
+    <div class="mgrup" style="margin-top:6px">Görünüm</div>
+    <label>Tema</label>
+    <div class="secim" id="temaSec">
+      <button data-t="sistem">Sistem</button>
+      <button data-t="acik">Açık</button>
+      <button data-t="koyu">Koyu</button>
+    </div>
+    <label>Renk</label>
+    <div class="renkler" id="renkSec"></div>
+    <div class="mgrup">GitHub</div>
     <div class="kucuk-yazi">Metinlerin bulunduğu GitHub deposu. Depo herkese açıksa (public) anahtar gerekmez.</div>
     <label for="aSahip">GitHub kullanıcı adı</label>
     <input type="text" id="aSahip" placeholder="mafiiree-collab" autocapitalize="off" autocomplete="off">
@@ -396,6 +440,67 @@ mark{background:var(--vurgu);color:inherit;border-radius:3px;padding:0 1px}
 <script>
 "use strict";
 /* ---------- Genel ---------- */
+/* Tema: Sistem / Açık / Koyu + vurgu rengi. "Sistem" telefonun koyu mod ayarını izler. */
+const RENKLER = {yesil: ["#0f7a5c", "#e3f3ed", "#3fbf93", "#1c3a30"], mavi: ["#1d5fbf", "#e4edfb", "#6aa5ff", "#1a2b45"],
+  mor: ["#6b3fb8", "#efe8fb", "#b08cf2", "#2c2142"], turuncu: ["#c0561b", "#fcebdf", "#f29a5e", "#40261a"],
+  pembe: ["#b8336a", "#fbe6ef", "#f08bb4", "#3f1f2d"], gri: ["#3b4a5c", "#e8ecf1", "#a5b4c8", "#222a35"]};
+function sistemKoyu() {
+  try { if (window.Android && Android.sistemKoyu) return Android.sistemKoyu(); } catch (e) {}
+  return matchMedia("(prefers-color-scheme: dark)").matches;
+}
+function temaUygula() {
+  const t = localStorage.getItem("sm_tema") || "sistem", r = RENKLER[localStorage.getItem("sm_renk")] || RENKLER.yesil;
+  const koyu = t === "koyu" || (t === "sistem" && sistemKoyu()), st = document.documentElement.style;
+  document.documentElement.dataset.tema = koyu ? "koyu" : "acik";
+  st.setProperty("--ana", koyu ? r[2] : r[0]); st.setProperty("--ana2", koyu ? r[3] : r[1]);
+  st.setProperty("--ust", koyu ? r[3] : r[0]);
+  st.setProperty("--ana-yazi", koyu ? "#0b1210" : "#fff"); // koyu temada açık renkli düğmelerde koyu yazı
+  try { if (window.Android && Android.durumCubugu) Android.durumCubugu(koyu ? r[3] : r[0], koyu ? "#0f1513" : "#f4f6f5", !koyu); } catch (e) {}
+  document.querySelectorAll("#temaSec button").forEach(b => b.classList.toggle("acik", b.dataset.t === t));
+  const rs = document.getElementById("renkSec");
+  if (rs) rs.innerHTML = Object.entries(RENKLER).map(([k, v]) => `<button class="renk ${k === (localStorage.getItem("sm_renk") || "yesil") ? "secili" : ""}" style="background:${koyu ? v[2] : v[0]}" aria-label="${k}" onclick="localStorage.setItem('sm_renk','${k}');temaUygula()"></button>`).join("");
+}
+window.temaUygula = temaUygula;
+document.getElementById("temaSec").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { localStorage.setItem("sm_tema", b.dataset.t); temaUygula(); } });
+temaUygula();
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", temaUygula);
+
+/* Onay penceresi: telefonun confirm() penceresi yerine */
+function onayla(baslik, metin, evet = "Evet", tehlike = false) {
+  return new Promise(cevap => {
+    $("onayBaslik").textContent = baslik; $("onayMetin").textContent = metin || "";
+    $("onayEvet").textContent = evet; $("onayEvet").classList.toggle("tehlike", tehlike);
+    const bitir = d => { $("onay").classList.remove("acik"); $("onayEvet").onclick = $("onayHayir").onclick = null; cevap(d); };
+    $("onayEvet").onclick = () => bitir(true); $("onayHayir").onclick = () => bitir(false);
+    $("onay").onclick = e => { if (e.target === $("onay")) bitir(false); };
+    $("onay").classList.add("acik");
+  });
+}
+/* Genel seçim paneli: telefonun <select> listesi yerine */
+let secimCevap = null;
+function secimAc(baslik, liste, secili) {
+  return new Promise(cevap => {
+    secimCevap = cevap;
+    $("secimBaslik").textContent = baslik;
+    $("secimListe").innerHTML = liste.map(x => `<button class="msec ${x.v === secili ? "secili" : ""}" data-v="${kacis(x.v)}"><span class="nokta"></span>
+      <span style="flex:1;min-width:0"><div class="ad">${kacis(x.ad)}</div>${x.alt ? `<div class="acik">${kacis(x.alt)}</div>` : ""}</span></button>`).join("");
+    $("secimListe").querySelectorAll(".msec").forEach(b => b.onclick = () => setTimeout(() => secimKapat(b.dataset.v), 100));
+    $("secimPanel").classList.add("acik");
+  });
+}
+function secimKapat(v) { $("secimPanel").classList.remove("acik"); if (secimCevap) { const c = secimCevap; secimCevap = null; c(v); } }
+async function hocaSec(id) {
+  const sel = $(id), liste = [...sel.options].map(o => ({v: o.value, ad: o.textContent}));
+  const v = await secimAc(id === "araHoca" ? "Hangi hocada aransın?" : "Hoca", liste, sel.value);
+  if (v == null) return;
+  sel.value = v; sel.dispatchEvent(new Event("change")); secimBtnYaz();
+}
+function secimBtnYaz() {
+  for (const id of ["araHoca", "ekleHoca"]) {
+    const sel = document.getElementById(id), btn = document.getElementById(id + "Btn");
+    if (sel && btn) btn.querySelector("span").textContent = sel.selectedOptions[0]?.textContent || (id === "araHoca" ? "Tüm hocalar" : "Seçin");
+  }
+}
 const $ = id => document.getElementById(id);
 const A = window.Android || null; // Android köprüsü (APK içinde)
 let ayar = {};
@@ -544,6 +649,7 @@ async function hocaListesiDoldur() {
   const ah = $("araHoca"), oa = ah.value;
   ah.innerHTML = `<option value="">Tüm hocalar</option>` + hocalar.map(h => `<option>${kacis(h)}</option>`).join("");
   ah.value = oa;
+  secimBtnYaz();
 }
 
 /* ---------- GELENLER (Telegram'dan gelen dosyalar) ---------- */
@@ -733,7 +839,7 @@ function tumunuSec() {
 async function donustur() {
   const ids = [...secili]; if (!ids.length) return;
   const model = $("modelSec").value, btn = $("donusturBtn");
-  if (!confirm(`${ids.length} dosya "${model}" modeliyle metne dönüştürülsün mü?\n(Yarıda kalmış olanlar başladıkları modelle devam eder.)`)) return;
+  if (!await onayla("Metne dönüştürülsün mü?", `${ids.length} dosya "${(MODELLER.find(m => m.v === model) || {}).ad || model}" ile çevrilecek.\nYarıda kalmış olanlar başladıkları modelle devam eder.`, "Başlat")) return;
   btn.disabled = true;
   try {
     await gh(`${depo()}/actions/workflows/metne-cevir.yml/dispatches`, {method: "POST", body: {ref: ayar.dal || "main", inputs: {secilen: ids.join(","), model}}});
@@ -745,7 +851,7 @@ async function donustur() {
 }
 async function durdur(id) {
   const g = gelenler.find(x => x.id === id); if (!g || !g.il) return;
-  if (!confirm("Bu çeviri durdurulsun mu?\nO ana kadar çevrilen kısım kaydedilir, sonra kaldığı yerden devam ettirebilirsiniz.")) return;
+  if (!await onayla("Çeviri durdurulsun mu?", "O ana kadar çevrilen kısım kaydedilir; sonra kaldığı yerden devam ettirebilirsiniz.", "Durdur ve kaydet", true)) return;
   try {
     const {yorum, ...bilgi} = g.il; bilgi.dur = true;
     await gh(`${depo()}/issues/comments/${yorum}`, {method: "PATCH", body: {body: `<!--sesmetin:${id}-->\n\`\`\`json\n${JSON.stringify(bilgi)}\n\`\`\``}});
@@ -755,7 +861,7 @@ async function durdur(id) {
 }
 async function seciliSil() {
   const ids = new Set(secili); if (!ids.size) return;
-  if (!confirm(`${ids.size} dosya listeden silinsin mi? (Telegram'daki asılları silinmez)`)) return;
+  if (!await onayla("Listeden silinsin mi?", `${ids.size} dosya Gelenler listesinden kaldırılacak. Telegram'daki asılları silinmez.`, "Sil", true)) return;
   try {
     const urller = new Set(gelenler.filter(g => ids.has(g.id)).map(g => g.url));
     const {sha, metin} = await gh(`${depo()}/contents/linkler.txt?ref=${encodeURIComponent(ayar.dal || "main")}`).then(v => ({sha: v.sha, metin: b64Coz(v.content)}));
@@ -1056,7 +1162,7 @@ async function birlestir() {
   // A = şu an açık olan (birleşik değilse), B = karşılaştırılan ya da diğeri
   const A = okKayit.surum === "birlesik" ? l[0] : okKayit;
   const B = karsKayit && karsKayit.surum !== "birlesik" && surumAnahtar(karsKayit) !== surumAnahtar(A) ? karsKayit : l.find(x => surumAnahtar(x) !== surumAnahtar(A));
-  if (!confirm(`"${surumAdi(A)}" ile "${surumAdi(B)}" birleştirilsin mi?\nFarklı kelimelerde hangi model daha eminse onunki seçilir; ikisinin de emin olmadığı yerler sarı işaretlenir.`)) return;
+  if (!await onayla("Birleştirilsin mi?", `"${surumAdi(A)}" ile "${surumAdi(B)}" birleştirilecek.\nFarklı kelimelerde hangi model daha eminse onunki seçilir; ikisinin de emin olmadığı yerler sarı işaretlenir.`, "Birleştir")) return;
   let va, vb;
   try { [va, vb] = await Promise.all([metinJson(A.json), metinJson(B.json)]); } catch (e) { return toast(e.message, 4); }
   const kelimeli = v => (v.parcalar || []).some(x => x.k && x.k.length);
@@ -1233,6 +1339,8 @@ function okuyucuKapat(gecmisten) {
 window.addEventListener("popstate", () => { if ($("okuyucu").classList.contains("acik")) okuyucuKapat(true); else ayarKapat(); });
 /* Android geri tuşu: true dönerse uygulama kapanmaz */
 window.geri = function () {
+  if ($("onay").classList.contains("acik")) { $("onayHayir").click(); return true; }
+  if ($("secimPanel").classList.contains("acik")) { secimKapat(null); return true; }
   if ($("modelPanel").classList.contains("acik")) { modelSecKapat(); return true; }
   if ($("ayarlar").classList.contains("acik")) { ayarKapat(); return true; }
   if ($("ekle").classList.contains("acik")) { ekleKapat(); return true; }
@@ -1285,6 +1393,7 @@ async function ekleAc() {
   $("ekleHoca").innerHTML = hocalar.map(h => `<option>${kacis(h)}</option>`).join("") + `<option value="__yeni">+ Yeni hoca</option>`;
   $("ekleHoca").value = son && hocalar.includes(son) ? son : (hocalar[0] || "__yeni");
   $("ekleYeniHoca").style.display = $("ekleHoca").value === "__yeni" ? "block" : "none";
+  secimBtnYaz();
   $("ekle").classList.add("acik");
 }
 function ekleKapat() { if (yukleniyor) return toast("Yükleme sürüyor, bitince kapanır"); $("ekle").classList.remove("acik"); }
