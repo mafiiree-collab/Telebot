@@ -1,33 +1,30 @@
-# Ses Metin
+# Ses Metin Botu
 
-Hocaların ses kayıtlarını (Türkçe / Özbekçe) GitHub'da metne çeviren sistem ve Android uygulaması.
+Hocaların ses kayıtlarını (Türkçe / Özbekçe) Telegram botu üzerinden metne çevirir.
+Çeviri GitHub'da yapılır; her sesin .txt metni bota geri gelir.
 
-- `linkler.txt` → çevrilecek linkler (uygulama buraya yazar)
-- `metinler/` → çıkan metinler (.txt, .srt, .json) ve `index.json`
-- Release **sesler** → uygulamada dinlemek için küçük ses kopyaları
-- Release **apk** → en son derlenen uygulama
+## Kurulum (bir kere)
+1. **@BotFather** → `/newbot` → bot anahtarını alın.
+2. **my.telegram.org** → API development tools → **api_id** ve **api_hash** alın (büyük ses dosyaları için gerekli).
+3. Bu depo → Settings → Secrets and variables → Actions → New repository secret:
+   - `TG_BOT_TOKEN` — bot anahtarı
+   - `TG_API_ID`, `TG_API_HASH`
+   - `TG_SAHIP` — sizin Telegram kullanıcı numaranız (bota /start yazınca söyler). Başkaları botu kullanamaz.
+4. Actions sekmesinde iş akışları kapalıysa açın.
 
-## Kurulum (her kullanıcı kendi GitHub'ıyla)
-Bu depo bir **şablondur**: sadece kod içerir, metinler burada birikmez.
+## Kullanım (bota yazılır)
+- `hoca: Ahmet Hoca` → bundan sonraki sesler bu hocaya
+- `tr` / `uz` / `oto` → dil
+- Sesleri toplu iletin (ses, sesli mesaj, video, mp3) ya da link atın
+- `/durum` → kaç ses bitti, kaç tane sırada
+- `/ara sabır` → bütün metinlerde arar, dakika:saniye ile
+- `/liste` → hocalar ve kayıt sayıları
 
-1. Releases → **apk** → `SesMetin.apk` indirip kurun.
-2. GitHub'da klasik anahtar (token) oluşturun: Settings → Developer settings → Tokens (classic) → **repo** + **workflow** işaretli.
-3. Uygulama → Ayarlar: kullanıcı adınız, depo adı (örn. `Seslerim`) ve anahtar.
-   Depo yoksa uygulama bu şablondan sizin hesabınızda **kendisi kurar**.
-   Olmazsa: bu sayfada **Use this template** → Public → Create.
+Bot mesajlara 5 dakikada bir bakar (GitHub bazen geciktirebilir).
+Çevrilemeyen sesler bota ❌ ile bildirilir; tekrar denemek için sesi yeniden iletin.
 
-Çeviri modelleri: small (hızlı), medium (varsayılan), large-v3-turbo, large-v3 (en iyi, Özbekçe için).
-
-## Telegram botu (isteğe bağlı)
-Sesleri Telegram'dan bota toplu iletin; metinler (.txt) bota geri gelir. Büyük dosyalar (2 GB'a kadar) desteklenir.
-
-1. @BotFather → /newbot → bot anahtarını alın.
-2. my.telegram.org → API development tools → **api_id** ve **api_hash** alın.
-3. Depo → Settings → Secrets and variables → Actions → New repository secret:
-   `TG_BOT_TOKEN`, `TG_API_ID`, `TG_API_HASH` ve isteğe bağlı `TG_SAHIP` (sadece sizin kullanıcı numaranız; bota /start yazınca söyler).
-4. Bota yazın: `hoca: Ahmet Hoca`, dil için `tr` / `uz` / `oto`, sonra sesleri iletin.
-
-Bot gelen sesleri 10 dakikada bir alır (uygulamada "Telegram botundan şimdi al" ile hemen).
-
-## APK derleme (sadece şablon sahibi)
-Actions → **APK Derle** → Run workflow. APK, Releases → **apk** altına konur.
+## Dosyalar
+- `linkler.txt` → sıradaki sesler (bot doldurur)
+- `metinler/` → çıkan metinler: .txt, .srt (zamanlı), .json
+- Release **sesler** → sıkıştırılmış ses kopyaları
+- Elle çeviri: Actions → **Sesleri Metne Çevir** → Run workflow (model: small / medium / large-v3-turbo / large-v3; Özbekçe için large-v3 daha iyi)

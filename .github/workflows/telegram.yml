@@ -1,9 +1,9 @@
 name: Telegram'dan Al
 
-# Bota gelen sesleri her 10 dakikada bir kontrol eder (elle de başlatılabilir)
+# Bota gelen sesleri her 5 dakikada bir kontrol eder (elle de başlatılabilir)
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch:
 
 permissions:

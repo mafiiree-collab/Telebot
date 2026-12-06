@@ -94,15 +94,16 @@ jobs:
           gh release view sesler >/dev/null 2>&1 || gh release create sesler -t "Sesler" -n "Uygulamada dinlemek için sıkıştırılmış ses kopyaları"
           gh release upload sesler gelen/ses/*.m4a --clobber
       - name: Metinleri depoya kaydet
+        env:
+          LISTE: ${{ needs.hazirla.outputs.liste }}
         run: |
-          [ -d gelen/cikti ] || { echo "Kaydedilecek metin yok"; exit 0; }
           mkdir -p metinler
-          cp -r gelen/cikti/. metinler/
+          if [ -d gelen/cikti ]; then cp -r gelen/cikti/. metinler/; fi
           python3 scripts/indeks.py
-          echo "$(cd gelen/cikti && find . -name '*.json' | wc -l) yeni metin"
+          python3 scripts/hatalar.py
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add metinler
+          git add metinler hatalar.txt
           git diff --cached --quiet && { echo "Değişiklik yok"; exit 0; }
           git commit -m "Yeni metinler eklendi"
           for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
@@ -110,4 +111,5 @@ jobs:
         if: always()
         env:
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
-        run: '[ -d gelen/cikti ] && [ -n "$TG_BOT_TOKEN" ] && python3 scripts/telegram_gonder.py gelen/cikti || true' 
+          LISTE: ${{ needs.hazirla.outputs.liste }}
+        run: '[ -n "$TG_BOT_TOKEN" ] && python3 scripts/telegram_gonder.py gelen/cikti || true' 

@@ -49,8 +49,14 @@ def bitmis_mi(i: str) -> bool:
     return METINLER.exists() and any(METINLER.rglob(f"*{i}*.json"))
 
 
+def hatalilar():
+    """Daha önce çevrilemeyen linkler tekrar tekrar denenmesin (satırı silerek yeniden denenir)."""
+    f = KOK / "hatalar.txt"
+    return set(f.read_text(encoding="utf-8").split()) if f.exists() else set()
+
+
 def main():
-    gorulen, liste = set(), []
+    gorulen, liste = hatalilar(), []
     for is_ in oku():
         if is_["id"] in gorulen or bitmis_mi(is_["id"]):
             continue

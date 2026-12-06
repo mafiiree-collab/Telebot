@@ -41,12 +41,13 @@ def belge_gonder(chat, dosya: Path, aciklama: str, cevap_no=None):
 def main(klasor):
     if not TOKEN:
         return
-    sayi = 0
-    for js in sorted(Path(klasor).rglob("*.json")):
+    sayi, bitenler = 0, set()
+    for js in sorted(Path(klasor).rglob("*.json")) if Path(klasor).exists() else []:
         try:
             v = json.loads(js.read_text(encoding="utf-8"))
         except Exception:
             continue
+        bitenler.add(v.get("id"))
         kaynak = v.get("kaynak") or ""
         if not kaynak.startswith("tg://"):
             continue
@@ -62,6 +63,24 @@ def main(klasor):
         except Exception as e:
             print("Gönderilemedi:", js.name, e)
     print(f"Telegram'a {sayi} metin gönderildi")
+    # Bu turda çevrilemeyen Telegram seslerini bildir
+    try:
+        liste = json.loads(os.environ.get("LISTE") or "[]")
+    except Exception:
+        liste = []
+    for x in liste:
+        if x.get("id") in bitenler or not str(x.get("url", "")).startswith("tg://"):
+            continue
+        chat, mesaj = x["url"][5:].split("/")[:2]
+        try:
+            istek = urllib.request.Request(
+                f"https://api.telegram.org/bot{TOKEN}/sendMessage",
+                data=json.dumps({"chat_id": chat, "reply_to_message_id": int(mesaj), "allow_sending_without_reply": True,
+                                 "text": f"❌ Çevrilemedi: {x.get('baslik') or 'bu ses'}\nTekrar denemek için sesi bota yeniden iletin."}).encode(),
+                headers={"Content-Type": "application/json"})
+            urllib.request.urlopen(istek, timeout=60).read()
+        except Exception as e:
+            print("Hata bildirimi gönderilemedi:", e)
 
 
 if __name__ == "__main__":

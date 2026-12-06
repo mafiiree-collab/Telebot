@@ -3,7 +3,9 @@
 Bot komutları (bota yazılır):
   hoca: Ahmet Hoca   -> bundan sonraki sesler bu hocaya
   tr / uz / oto      -> bundan sonraki seslerin dili
-  /durum             -> ayarları gösterir
+  /durum             -> ayarlar + kaç ses bitti / sırada
+  /ara kelime        -> tüm metinlerde arar (dakika:saniye ile)
+  /liste             -> hocalar ve kayıt sayıları
 Ses, sesli mesaj, video veya ses dosyası iletin; başlık = ses adı ya da açıklaması.
 Gerekli: TG_BOT_TOKEN.  İsteğe bağlı: TG_SAHIP (sadece bu kullanıcı numaraları, virgülle).
 """
@@ -25,10 +27,84 @@ YARDIM = (
     "Assalomu alaykum! Ses kayıtlarını bana iletin, metne çevirip buraya gönderirim.\n\n"
     "• Önce hocayı yazın:  hoca: Ahmet Hoca\n"
     "• Dil için:  tr  /  uz  /  oto\n"
-    "• Sonra sesleri toplu iletin (ses, sesli mesaj, video, mp3).\n"
-    "• /durum  — şu anki ayarlar\n\n"
-    "Sesler 10 dakika içinde sıraya alınır; çeviri bitince .txt dosyası gelir."
+    "• Sonra sesleri toplu iletin (ses, sesli mesaj, video, mp3) ya da link atın.\n"
+    "• /durum — ayarlar, kaç ses bitti, kaç tane sırada\n"
+    "• /ara sabır — bütün metinlerde arar, dakika:saniye ile gösterir\n"
+    "• /liste — hocalar ve kayıt sayıları\n\n"
+    "Bot mesajlara birkaç dakikada bir bakar; cevap biraz gecikebilir.\n"
+    "Çeviri bitince her sesin .txt metni buraya gelir."
 )
+METINLER = KOK / "metinler"
+
+
+def indeks():
+    try:
+        return json.loads((METINLER / "index.json").read_text(encoding="utf-8"))
+    except Exception:
+        return []
+
+
+def sira_durumu():
+    bitti = {x.get("id") for x in indeks()}
+    sys.path.insert(0, str(KOK / "scripts"))
+    import hazirla
+    tum = {i["id"] for i in hazirla.oku()}
+    return len(tum & bitti), len(tum - bitti - hazirla.hatalilar())
+
+
+KIRIL = dict(zip("абвгдеёжзийклмнопрстуфхцчшщъыьэюяўқғҳ",
+                 ["a", "b", "v", "g", "d", "e", "yo", "j", "z", "i", "y", "k", "l", "m", "n", "o", "p", "r", "s", "t",
+                  "u", "f", "x", "ts", "ch", "sh", "sh", "", "i", "", "e", "yu", "ya", "o", "q", "g", "h"]))
+TRH = str.maketrans("ışğüöçâîû", "isguocaiu")
+
+
+def normal(s):
+    s = (s or "").replace("İ", "i").lower()
+    s = "".join(KIRIL.get(c, c) for c in s).translate(TRH)
+    s = re.sub(r"[ʻʼ'’‘`´]", "", s)
+    return re.sub(r"\s+", " ", re.sub(r"[^\w\s]", " ", s)).strip()
+
+
+def zm(sn):
+    sn = int(sn or 0)
+    return f"{sn // 3600}:{sn % 3600 // 60:02}:{sn % 60:02}" if sn >= 3600 else f"{sn // 60}:{sn % 60:02}"
+
+
+def ara(soru, en_fazla=12):
+    kelimeler = normal(soru).split()
+    if not kelimeler:
+        return "Ne arayayım? Örnek: /ara sabır"
+    sonuc, toplam = [], 0
+    for kayit in indeks():
+        try:
+            v = json.loads((KOK / kayit["json"]).read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        p = v.get("parcalar") or []
+        n = [normal(x["metin"]) for x in p]
+        for i in range(len(p)):
+            pencere = n[i] + " " + (n[i + 1] if i + 1 < len(p) else "")
+            if all(k in pencere for k in kelimeler) and any(k in n[i] for k in kelimeler):
+                toplam += 1
+                if len(sonuc) < en_fazla:
+                    parca = p[i]["metin"] + (" " + p[i + 1]["metin"] if i + 1 < len(p) else "")
+                    sonuc.append(f"🔹 {kayit.get('baslik')} — {zm(p[i]['bas'])}\n{kayit.get('hoca')}\n«{parca[:220]}»")
+    if not sonuc:
+        return f"«{soru}» bulunamadı."
+    bas = f"«{soru}»: {toplam} yerde geçiyor" + (f" (ilk {len(sonuc)} tanesi)" if toplam > len(sonuc) else "") + "\n\n"
+    return bas + "\n\n".join(sonuc)
+
+
+def hoca_listesi():
+    say = {}
+    for x in indeks():
+        h = x.get("hoca") or "Genel"
+        s = say.setdefault(h, [0, 0])
+        s[0] += 1
+        s[1] += x.get("sure_sn") or 0
+    if not say:
+        return "Henüz çevrilmiş metin yok."
+    return "📚 Hocalar:\n" + "\n".join(f"• {h}: {a} kayıt, {zm(t)}" for h, (a, t) in sorted(say.items()))
 
 
 def api(metod, **veri):
@@ -43,7 +119,8 @@ def api(metod, **veri):
 
 def yaz(chat, metin):
     try:
-        api("sendMessage", chat_id=chat, text=metin, disable_web_page_preview="true")
+        for i in range(0, len(metin), 4000):
+            api("sendMessage", chat_id=chat, text=metin[i:i + 4000], disable_web_page_preview="true")
     except Exception as e:
         print("Mesaj gönderilemedi:", e)
 
@@ -118,7 +195,12 @@ def main():
                 ayar["dil"] = k.strip("/")
                 yaz(chat, f"Dil: {DILLER[ayar['dil']]} ✓")
             elif k == "/durum":
-                yaz(chat, f"Hoca: {ayar['hoca'] or '(kaynak kanal adı)'}\nDil: {DILLER[ayar['dil']]}")
+                b, s_ = sira_durumu()
+                yaz(chat, f"Hoca: {ayar['hoca'] or '(kaynak kanal adı)'}\nDil: {DILLER[ayar['dil']]}\n\n✅ {b} ses bitti · ⏳ {s_} ses sırada")
+            elif k.startswith("/ara"):
+                yaz(chat, ara(metin[4:].strip()))
+            elif k == "/liste":
+                yaz(chat, hoca_listesi())
             else:
                 linkler = re.findall(r"https?://\S+", metin)
                 for u in linkler:  # bota düz link de atılabilir
