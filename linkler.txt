@@ -11,3 +11,6 @@ hoca: Örnek Hoca
 # tr https://ornek.com/sohbet1.mp3
 # uz https://t.me/kanal/123
 # https://ornek.com/sohbet2.mp3
+
+hoca: Abdulloh domla
+uz https://t.me/Abdulloh/1334
