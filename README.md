@@ -55,6 +55,12 @@ Dile özel ve Omnilingual modellerde dil tespiti ve ayet bulma için ayrıca gen
 - Okumak için anahtar gerekmez; çeviri başlatmak/durdurmak için Ayarlar'a GitHub anahtarı (classic token: repo + workflow) girilir
 - Uygulama dosyaları her değiştiğinde APK kendiliğinden derlenir (elle de: Actions → **APK Derle**); APK, Releases → **apk** altına konur
 
+## Kütüphane düzeni
+- Çevrilen metinler önce **Genel**'e düşer. **Seç** → **Taşı** ile topluca hoca ve kategoriye (Akaid, Fıkıh…) taşınır. Düzen `metinler/kutuphane.json` dosyasında tutulur.
+- Hoca ve kategori ekleme / adını değiştirme / silme (silinen bölümün metinleri silinmez, üst bölüme döner).
+- **ZIP olarak kaydet**: hocanın ya da kategorinin bütün metinleri klasörlü tek ZIP olarak telefona (İndirilenler/SesMetin) kaydedilir; biçim seçilebilir.
+- Metin boyutları listede görünür.
+
 ## Sürümler, karşılaştırma, birleştirme
 - Bitmiş bir metni **başka modelle çevir** (okuyucudan tek tek, Kütüphane'de **Seç** ile toplu): eski metin silinmez, `[kimlik~model]` adıyla yeni sürüm olur.
 - Okuyucuda sürüm düğmeleri; **Karşılaştır**: iki sürüm aynı saniyeye göre alt alta, farklı kelimeler renkli, farklı kelime oranı.
