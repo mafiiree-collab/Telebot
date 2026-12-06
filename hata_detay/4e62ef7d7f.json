@@ -1,0 +1,1 @@
+{"id": "4e62ef7d7f", "surum": "", "mesaj": "Telegram linkinden indirilemedi (gizli kanal olabilir; dosyayı bota iletin). önizlemede dosya yok | bot: Telegram sesi için TG_BOT_TOKEN, TG_API_ID, TG_API_HASH gerekli (depo Secrets) | yt-dlp: 'NoneType' object has no attribute 'setdefault'", "tur": "SystemExit", "tarih": "2026-12-06 20:16"}
