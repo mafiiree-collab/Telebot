@@ -466,5 +466,22 @@ def _calis(a, il, onceki):
     print(f"Bitti: {hedef / ad} ({len(parcalar)} parça, {sure})")
 
 
+def hata_kaydet(e):
+    """İş başarısız olursa sebebini hata/<anahtar>.json'a yazar (uygulama gösterir)."""
+    import sys
+    arg = dict(zip(sys.argv[1::2], sys.argv[2::2]))
+    kimlik = arg.get("--id", "bilinmeyen") + (f"~{arg['--surum']}" if arg.get("--surum") else "")
+    Path("hata").mkdir(exist_ok=True)
+    mesaj = str(e) or type(e).__name__
+    Path("hata", f"{kimlik}.json").write_text(json.dumps({
+        "id": arg.get("--id"), "surum": arg.get("--surum", ""), "mesaj": mesaj[:800], "tur": type(e).__name__,
+        "tarih": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")}, ensure_ascii=False), encoding="utf-8")
+
+
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except BaseException as e:
+        if not isinstance(e, KeyboardInterrupt):
+            hata_kaydet(e)
+        raise

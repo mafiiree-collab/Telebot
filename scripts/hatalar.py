@@ -26,6 +26,7 @@ def main():
     yarim_k.mkdir(exist_ok=True)
     for i in biten:
         (yarim_k / f"{i}.json").unlink(missing_ok=True)
+        (KOK / "hata_detay" / f"{i}.json").unlink(missing_ok=True)
     yarim = {}
     for f in yarim_k.glob("*.json"):
         try:

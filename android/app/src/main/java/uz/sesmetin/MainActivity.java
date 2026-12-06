@@ -221,6 +221,32 @@ public class MainActivity extends Activity {
             }
         }
 
+        /** İkili dosya (ZIP) kaydet: içerik base64 gelir; İndirilenler/SesMetin klasörüne yazılır */
+        @JavascriptInterface
+        public String kaydetB64(String ad, String b64, String mime) {
+            try {
+                byte[] veri = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+                if (Build.VERSION.SDK_INT >= 29) {
+                    ContentValues cv = new ContentValues();
+                    cv.put(MediaStore.Downloads.DISPLAY_NAME, ad);
+                    cv.put(MediaStore.Downloads.MIME_TYPE, mime);
+                    cv.put(MediaStore.Downloads.RELATIVE_PATH, "Download/SesMetin");
+                    Uri u = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                    if (u == null) return "Kaydedilemedi";
+                    try (OutputStream o = getContentResolver().openOutputStream(u)) { o.write(veri); }
+                    return "İndirilenler/SesMetin klasörüne kaydedildi: " + ad;
+                } else {
+                    File k = new File(getExternalFilesDir(null), "SesMetin");
+                    k.mkdirs();
+                    File f = new File(k, ad);
+                    try (FileOutputStream o = new FileOutputStream(f)) { o.write(veri); }
+                    return "Kaydedildi: " + f.getAbsolutePath();
+                }
+            } catch (Exception e) {
+                return "Kaydedilemedi: " + e.getMessage();
+            }
+        }
+
         @JavascriptInterface
         public boolean sistemKoyu() {
             return sistemKoyuMu();

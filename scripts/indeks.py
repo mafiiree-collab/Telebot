@@ -24,6 +24,8 @@ def main():
             "tarih": v.get("tarih"), "ses_dosyasi": v.get("ses_dosyasi"),
             "parca_sayisi": len(v.get("parcalar") or []),
             "json": yol, "txt": yol[:-5] + ".txt",
+            "boyut": js.stat().st_size,  # bayt
+            "boyut_txt": js.with_suffix(".txt").stat().st_size if js.with_suffix(".txt").exists() else None,
         })
     liste.sort(key=lambda x: (x["hoca"] or "", x["tarih"] or "", x["baslik"] or ""))
     METINLER.mkdir(exist_ok=True)

@@ -109,6 +109,7 @@ jobs:
             cikti/
             ses/
             yarim/
+            hata/
           if-no-files-found: ignore
           retention-days: 3
 
@@ -139,11 +140,13 @@ jobs:
           mkdir -p metinler yarim
           if [ -d gelen/cikti ]; then cp -r gelen/cikti/. metinler/; fi
           if [ -d gelen/yarim ]; then cp -r gelen/yarim/. yarim/; fi
+          if [ -d gelen/hata ]; then mkdir -p hata_detay && cp -r gelen/hata/. hata_detay/; fi
           python3 scripts/indeks.py
           python3 scripts/hatalar.py
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add -A metinler yarim hatalar.txt
+          mkdir -p hata_detay && touch hata_detay/.gitkeep
+          git add -A metinler yarim hatalar.txt hata_detay
           git diff --cached --quiet && { echo "Değişiklik yok"; exit 0; }
           git commit -m "Çeviri sonuçları"
           for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
