@@ -1,8 +1,15 @@
 name: APK Derle
 
-# Sadece elle başlatılır ("derle" denince): Actions → APK Derle → Run workflow
+# Uygulama dosyaları (android/) her değiştiğinde kendiliğinden derlenir; elle de başlatılabilir
 on:
+  push:
+    branches: [main]
+    paths: ["android/**", ".github/workflows/apk.yml"]
   workflow_dispatch:
+
+concurrency:
+  group: apk
+  cancel-in-progress: true   # üst üste değişiklikte sadece en sonuncusu derlenir
 
 permissions:
   contents: write
