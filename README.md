@@ -38,7 +38,7 @@ uygulamada **Gelenler** ekranında görünür; istediklerinizi (tek tek ya da t�
 - Kur'an metni: api.alquran.cloud (Tanzil).
 
 ## Android uygulaması (okuyucu)
-- Gelenler (Telegram'dan gelen dosyalar, seçip çevirme, canlı yüzde, durdurma), Kütüphane (hoca hoca, yeni metinler rozetli), Ara (dakika:saniye ile)
+- Gelenler (Telegram'dan gelen dosyalar, seçip çevirme, canlı yüzde, durdurma); **＋ Ekle**: link yapıştırma ya da telefondan ses/video yükleme (Release 'yuklemeler', 2 GB'a kadar); başka uygulamadan Paylaş → Ses Metin, Kütüphane (hoca hoca, yeni metinler rozetli), Ara (dakika:saniye ile)
 - Okuyucu: ayetler harekeli, sağdan sola, sure:ayet ve mealiyle ayrı kutuda; dinlerken okunan cümle vurgulanır
 - Okumak için anahtar gerekmez; çeviri başlatmak/durdurmak için Ayarlar'a GitHub anahtarı (classic token: repo + workflow) girilir
 - Derleme sadece elle: Actions → **APK Derle** → Run workflow; APK, Releases → **apk** altına konur

@@ -21,6 +21,7 @@ import android.widget.Toast;
 
 import androidx.webkit.WebViewAssetLoader;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.File;
@@ -33,6 +34,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private String bekleyenLink = null;
     private boolean sayfaHazir = false;
+    private static final int DOSYA_SEC = 42;
 
     @Override
     protected void onCreate(Bundle kayit) {
@@ -101,6 +103,31 @@ public class MainActivity extends Activity {
         String js = "window.paylasilanLink && window.paylasilanLink(" + JSONObject.quote(bekleyenLink) + ")";
         bekleyenLink = null;
         web.evaluateJavascript(js, null);
+    }
+
+    /** Dosya seçiciden dönen ses/videoları sayfaya bildir */
+    @Override
+    protected void onActivityResult(int istek, int sonuc, Intent veri) {
+        super.onActivityResult(istek, sonuc, veri);
+        if (istek != DOSYA_SEC) return;
+        JSONArray liste = new JSONArray();
+        if (sonuc == RESULT_OK && veri != null) {
+            java.util.List<Uri> uriler = new java.util.ArrayList<>();
+            if (veri.getClipData() != null) {
+                for (int i = 0; i < veri.getClipData().getItemCount(); i++) uriler.add(veri.getClipData().getItemAt(i).getUri());
+            } else if (veri.getData() != null) {
+                uriler.add(veri.getData());
+            }
+            for (Uri u : uriler) {
+                try { getContentResolver().takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception ignored) { }
+                liste.put(Yukleyici.bilgi(getContentResolver(), u, this));
+            }
+        }
+        js("window.dosyalarSecildi && window.dosyalarSecildi(" + liste + ")");
+    }
+
+    private void js(String kod) {
+        runOnUiThread(() -> web.evaluateJavascript(kod, null));
     }
 
     @Override
@@ -173,6 +200,33 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 return "Kaydedilemedi: " + e.getMessage();
             }
+        }
+
+        @JavascriptInterface
+        public void dosyaSec() {
+            runOnUiThread(() -> {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("*/*");
+                i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"audio/*", "video/*"});
+                i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                try {
+                    startActivityForResult(i, DOSYA_SEC);
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "Dosya seçici açılamadı", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void yukle(String ayarJson) {
+            Yukleyici.yukle(MainActivity.this, ayarJson, new Yukleyici.Dinleyici() {
+                public void ilerleme(int sira, int yuzde) { js("window.yuklemeIlerleme && window.yuklemeIlerleme(" + sira + "," + yuzde + ")"); }
+                public void bitti(int sira, String url) { js("window.yuklemeBitti && window.yuklemeBitti(" + sira + "," + JSONObject.quote(url) + ")"); }
+                public void hata(int sira, String mesaj) { js("window.yuklemeHata && window.yuklemeHata(" + sira + "," + JSONObject.quote(mesaj) + ")"); }
+                public void hepsiBitti() { js("window.yuklemeHepsi && window.yuklemeHepsi()"); }
+            });
         }
 
         @JavascriptInterface

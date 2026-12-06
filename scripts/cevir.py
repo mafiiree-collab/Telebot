@@ -92,9 +92,35 @@ def telegram_indir(url: str, klasor: Path, kanca=None):
     return asyncio.run(calis())
 
 
+MEDYA_UZANTI = re.compile(r"\.(mp3|m4a|aac|ogg|oga|opus|wav|flac|amr|wma|mp4|mkv|webm|mov|3gp|avi)(\?|$)", re.I)
+
+
+def dogrudan_indir(url: str, klasor: Path, kanca=None):
+    """Doğrudan dosya linki (uygulamadan yüklenenler GitHub Release'te durur): yt-dlp'siz indir."""
+    import urllib.parse
+    import urllib.request
+    ad = urllib.parse.unquote(url.split("?")[0].rstrip("/").split("/")[-1]) or "ses"
+    uzanti = Path(ad).suffix or ".bin"
+    hedef = klasor / f"ses{uzanti}"
+    istek = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(istek, timeout=120) as r, open(hedef, "wb") as f:
+        toplam, alinan = int(r.headers.get("Content-Length") or 0), 0
+        while True:
+            parca = r.read(1 << 20)
+            if not parca:
+                break
+            f.write(parca)
+            alinan += len(parca)
+            if kanca and toplam:
+                kanca(alinan * 100 / toplam)
+    return hedef, re.sub(r"^ses_\d+_\d+$", "", Path(ad).stem)
+
+
 def indir(url: str, klasor: Path, kanca=None):
     if url.startswith("tg://"):
         return telegram_indir(url, klasor, kanca)
+    if "/releases/download/" in url or MEDYA_UZANTI.search(url):
+        return dogrudan_indir(url, klasor, kanca)
 
     def ytdlp_kanca(d):
         if kanca and d.get("status") == "downloading":

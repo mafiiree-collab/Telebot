@@ -94,6 +94,10 @@ mark{background:var(--vurgu);color:inherit;border-radius:3px;padding:0 1px}
 .kirmizi .cubuk>i{background:var(--hata)}
 #navSayi:not(:empty){margin-left:3px;background:var(--hata);color:#fff;border-radius:9px;padding:0 6px;font-size:11px}
 /* Ayarlar */
+.alt-panel{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.45);display:none;align-items:flex-end}
+.alt-panel.acik{display:flex}
+.alt-panel .panel{background:var(--kart);width:100%;max-height:92%;overflow-y:auto;border-radius:18px 18px 0 0;padding:18px 16px 28px}
+.dosya-satir{padding:8px 0;border-top:1px solid var(--cizgi);font-size:14px}
 #ayarlar{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.45);display:none;align-items:flex-end}
 #ayarlar.acik{display:flex}
 #ayarlar .panel{background:var(--kart);width:100%;max-height:92%;overflow-y:auto;border-radius:18px 18px 0 0;padding:18px 16px 28px}
@@ -129,7 +133,8 @@ mark{background:var(--vurgu);color:inherit;border-radius:3px;padding:0 1px}
         <button class="btn" style="flex:1" id="donusturBtn" onclick="donustur()" disabled>Metne dönüştür</button>
       </div>
       <div class="satir" style="margin-top:8px">
-        <button class="btn ikinci kucuk" onclick="telegramAl()">Botu şimdi kontrol et</button>
+        <button class="btn kucuk" onclick="ekleAc()">＋ Ekle</button>
+        <button class="btn ikinci kucuk" onclick="telegramAl()">Botu kontrol et</button>
         <button class="btn ikinci kucuk" onclick="seciliSil()" id="silBtn" disabled>Seçilenleri sil</button>
         <label class="kucuk-yazi" style="margin:0 0 0 auto;display:flex;align-items:center;gap:4px;white-space:nowrap"><input type="checkbox" id="bitenGoster" onchange="gelenCiz()"> Bitenler</label>
       </div>
@@ -197,6 +202,45 @@ mark{background:var(--vurgu);color:inherit;border-radius:3px;padding:0 1px}
     </div>
   </div>
   <audio id="ses" preload="metadata"></audio>
+</div>
+
+<!-- EKLE PANELİ -->
+<div id="ekle" class="alt-panel" onclick="if(event.target===this)ekleKapat()">
+  <div class="panel">
+    <h2 style="margin:0 0 8px">Ekle</h2>
+    <div class="secim" id="ekleTur">
+      <button data-t="link" class="acik">🔗 Link</button>
+      <button data-t="dosya">📁 Dosya yükle</button>
+    </div>
+    <div id="ekleLink">
+      <label for="linkKutu">Linkler (her satıra bir tane, en fazla 100)</label>
+      <textarea id="linkKutu" rows="5" placeholder="https://...&#10;Sabır sohbeti | https://..."></textarea>
+      <div class="satir" style="margin-top:6px">
+        <button class="btn ikinci kucuk" onclick="panodan()">Panodan yapıştır</button>
+        <span class="kucuk-yazi">İsterseniz başına başlık: <b>Başlık | link</b></span>
+      </div>
+    </div>
+    <div id="ekleDosya" style="display:none">
+      <button class="btn ikinci tam" style="margin-top:10px" onclick="dosyaSec()">Telefondan ses / video seç</button>
+      <div class="kucuk-yazi" style="margin-top:6px">Birden fazla seçebilirsiniz. Dosyalar GitHub'a (2 GB'a kadar) yüklenir, sonra Gelenler'de görünür.</div>
+      <div id="secilenDosyalar"></div>
+    </div>
+    <label for="ekleHoca">Hoca</label>
+    <select id="ekleHoca" onchange="$('ekleYeniHoca').style.display=this.value==='__yeni'?'block':'none'"></select>
+    <input type="text" id="ekleYeniHoca" placeholder="Yeni hocanın adı" style="display:none;margin-top:8px">
+    <label>Dil</label>
+    <div class="secim" id="ekleDil">
+      <button data-d="oto" class="acik">Otomatik</button>
+      <button data-d="tr">Türkçe</button>
+      <button data-d="uz">Özbekçe</button>
+    </div>
+    <label for="ekleBaslik">Başlık (isteğe bağlı)</label>
+    <input type="text" id="ekleBaslik" placeholder="Boşsa dosya/kaynak adı; birden fazlaysa 01, 02… diye numaralanır">
+    <div class="satir" style="margin-top:16px">
+      <button class="btn ikinci" style="flex:1" onclick="ekleKapat()">Kapat</button>
+      <button class="btn" style="flex:2" id="ekleBtn" onclick="ekleKaydet()">Gelenler'e ekle</button>
+    </div>
+  </div>
 </div>
 
 <!-- AYARLAR -->
@@ -748,6 +792,7 @@ window.addEventListener("popstate", () => { if ($("okuyucu").classList.contains(
 /* Android geri tuşu: true dönerse uygulama kapanmaz */
 window.geri = function () {
   if ($("ayarlar").classList.contains("acik")) { ayarKapat(); return true; }
+  if ($("ekle").classList.contains("acik")) { ekleKapat(); return true; }
   if (okuyucuKapat()) return true;
   if (!$("s-gelen").classList.contains("acik")) { sayfa("gelen"); return true; }
   return false;
@@ -775,9 +820,150 @@ async function ayarKaydet() {
   finally { btn.disabled = false; btn.textContent = "Kaydet ve dene"; }
 }
 
+/* ---------- EKLE: link ya da telefondan dosya ---------- */
+let ekleTuru = "link", ekleDili = "oto", secilenler = [], yukleniyor = false;
+const seciciBagla = (id, f) => $(id).addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b || yukleniyor) return;
+  [...$(id).children].forEach(x => x.classList.toggle("acik", x === b)); f(b);
+});
+seciciBagla("ekleTur", b => { ekleTuru = b.dataset.t; $("ekleLink").style.display = ekleTuru === "link" ? "" : "none"; $("ekleDosya").style.display = ekleTuru === "dosya" ? "" : "none"; });
+seciciBagla("ekleDil", b => ekleDili = b.dataset.d);
+function hocaTemiz(h) { return String(h || "").replace(/[^\p{L}\p{N}_\s\-.]/gu, "").replace(/\s+/g, " ").trim(); }
+function baslikTemiz(b) { return String(b || "").replace(/[|\r\n]/g, " ").replace(/^[#\s\-–:]+|[\s\-–:]+$/g, "").replace(/\s+/g, " ").trim().slice(0, 120); }
+
+async function ekleAc() {
+  if (!ayar.anahtar) return toast("Eklemek için Ayarlar'a anahtar girin", 3);
+  const set = new Set();
+  (indeks || []).forEach(x => x.hoca && set.add(x.hoca));
+  gelenler.forEach(g => g.hoca && set.add(g.hoca));
+  set.delete("Genel"); set.delete("Telegram");
+  const hocalar = [...set].sort((a, b) => a.localeCompare(b, "tr")), son = localStorage.getItem("sm_sonHoca");
+  $("ekleHoca").innerHTML = hocalar.map(h => `<option>${kacis(h)}</option>`).join("") + `<option value="__yeni">+ Yeni hoca</option>`;
+  $("ekleHoca").value = son && hocalar.includes(son) ? son : (hocalar[0] || "__yeni");
+  $("ekleYeniHoca").style.display = $("ekleHoca").value === "__yeni" ? "block" : "none";
+  $("ekle").classList.add("acik");
+}
+function ekleKapat() { if (yukleniyor) return toast("Yükleme sürüyor, bitince kapanır"); $("ekle").classList.remove("acik"); }
+async function panodan() {
+  let t = ""; try { t = A && A.pano ? A.pano() : await navigator.clipboard.readText(); } catch (e) {}
+  if (!t) return toast("Panoda metin yok");
+  const k = $("linkKutu"); k.value = (k.value.trim() ? k.value.trim() + "\n" : "") + t.trim();
+}
+function dosyaSec() {
+  if (!(A && A.dosyaSec)) return toast("Dosya yükleme sadece Android uygulamasında çalışır");
+  A.dosyaSec();
+}
+window.dosyalarSecildi = function (liste) {
+  if (!liste || !liste.length) return;
+  const varolan = new Set(secilenler.map(x => x.uri));
+  for (const d of liste) if (!varolan.has(d.uri)) secilenler.push({...d, yuzde: 0, durum: "bekliyor"});
+  if (secilenler.length > 100) { secilenler = secilenler.slice(0, 100); toast("En fazla 100 dosya"); }
+  dosyaListesiCiz();
+};
+function dosyaListesiCiz() {
+  $("secilenDosyalar").innerHTML = secilenler.map((d, i) => `<div class="dosya-satir">
+    <div class="satir"><span style="flex:1;overflow-wrap:anywhere">${d.tur === "video" ? "🎬" : "🎵"} ${kacis(d.ad)}</span>
+    <span class="kucuk-yazi">${[d.sure ? sure(d.sure) : "", boyutYaz(d.boyut)].filter(Boolean).join(" · ")}</span>
+    ${d.durum === "bekliyor" && !yukleniyor ? `<button class="btn ikinci kucuk" onclick="secilenler.splice(${i},1);dosyaListesiCiz()">✕</button>` : ""}</div>
+    ${d.durum !== "bekliyor" ? `<div class="cubuk"><i style="width:${d.yuzde}%;${d.durum === "hata" ? "background:var(--hata)" : ""}"></i></div>
+    <div class="kucuk-yazi">${d.durum === "yukleniyor" ? `Yükleniyor %${d.yuzde}` : d.durum === "bitti" ? "✓ Yüklendi" : "✕ " + kacis(d.hata || "Hata")}</div>` : ""}</div>`).join("");
+}
+window.yuklemeIlerleme = (i, y) => { const d = secilenler[i]; if (d) { d.durum = "yukleniyor"; d.yuzde = y; dosyaListesiCiz(); } };
+window.yuklemeBitti = (i, url) => { const d = secilenler[i]; if (d) { d.durum = "bitti"; d.yuzde = 100; d.url = url; dosyaListesiCiz(); } };
+window.yuklemeHata = (i, m) => { if (i < 0) { toast(m, 5); return; } const d = secilenler[i]; if (d) { d.durum = "hata"; d.hata = m; dosyaListesiCiz(); } };
+let yuklemeSonu = null;
+window.yuklemeHepsi = () => { if (yuklemeSonu) yuklemeSonu(); };
+
+function seciliHoca() { return hocaTemiz($("ekleHoca").value === "__yeni" ? $("ekleYeniHoca").value : $("ekleHoca").value); }
+/* Kayıtları linkler.txt'ye (ve tür/süre/boyut bilgisini dosyalar.json'a) ekler */
+async function listeyeEkle(kayitlar, hoca, mesaj) {
+  for (let deneme = 0; deneme < 3; deneme++) {
+    const v = await gh(`${depo()}/contents/linkler.txt?ref=${encodeURIComponent(ayar.dal || "main")}`).catch(e => { if (e.kod === 404) return null; throw e; });
+    const metin = v ? b64Coz(v.content) : "";
+    const varOlan = new Set(linkleriCoz(metin).map(x => x.url));
+    const yeni = kayitlar.filter(k => !varOlan.has(k.url));
+    if (!yeni.length) return 0;
+    const ek = `\nhoca: ${hoca}\n` + yeni.map(k => (ekleDili === "oto" ? "" : ekleDili + " ") + (k.baslik ? k.baslik + " | " : "") + k.url).join("\n") + "\n";
+    try { await linklerYaz(metin.replace(/\s*$/, "\n") + ek, v && v.sha, mesaj); }
+    catch (e) { if (e.kod === 409 || e.kod === 422) continue; throw e; }
+    // Uygulamada süre/boyut görünsün diye bilgi dosyasını güncelle (olmazsa önemli değil)
+    const bilgili = yeni.filter(k => k.bilgi);
+    if (bilgili.length) await guvenli(async () => {
+      const yol = `${depo()}/contents/telegram/dosyalar.json`;
+      const d = await gh(`${yol}?ref=${encodeURIComponent(ayar.dal || "main")}`).catch(e => { if (e.kod === 404) return null; throw e; });
+      const icerik = d ? JSON.parse(b64Coz(d.content)) : {};
+      bilgili.forEach(k => icerik[k.url] = k.bilgi);
+      await gh(yol, {method: "PUT", body: {message: "Dosya bilgileri", content: b64Yap(JSON.stringify(icerik, null, 1)), branch: ayar.dal || "main", ...(d ? {sha: d.sha} : {})}});
+    });
+    return yeni.length;
+  }
+  throw new Error("Liste güncellenemedi, tekrar deneyin");
+}
+function numaraVer(kayitlar) {
+  const ortak = baslikTemiz($("ekleBaslik").value); if (!ortak) return kayitlar;
+  if (kayitlar.length === 1 && !kayitlar[0].baslik) { kayitlar[0].baslik = ortak; return kayitlar; }
+  const bos = kayitlar.filter(k => !k.baslik), hane = Math.max(2, String(bos.length).length);
+  bos.forEach((k, i) => k.baslik = `${ortak} ${String(i + 1).padStart(hane, "0")}`);
+  return kayitlar;
+}
+async function ekleKaydet() {
+  const hoca = seciliHoca(); if (!hoca) return toast("Hoca adını yazın");
+  const btn = $("ekleBtn");
+  if (ekleTuru === "link") {
+    const kayitlar = [], gor = new Set();
+    for (const satir of $("linkKutu").value.split(/\r?\n/)) {
+      const u = satir.match(/https?:\/\/\S+/gi); if (!u) continue;
+      for (const url of u) if (!gor.has(url)) { gor.add(url); kayitlar.push({url, baslik: u.length === 1 ? baslikTemiz(satir.replace(url, " ")) : ""}); }
+    }
+    if (!kayitlar.length) return toast("Geçerli bir link yazın");
+    if (kayitlar.length > 100) return toast("Tek seferde en fazla 100 link");
+    btn.disabled = true; btn.innerHTML = '<span class="dondur"></span> Ekleniyor…';
+    try {
+      const n = await listeyeEkle(numaraVer(kayitlar), hoca, `${hoca}: ${kayitlar.length} link eklendi`);
+      localStorage.setItem("sm_sonHoca", hoca);
+      toast(n ? `${n} link Gelenler'e eklendi` : "Bu linkler zaten listede", 3);
+      if (n) { $("linkKutu").value = ""; $("ekleBaslik").value = ""; ekleKapat(); gelenYukle(true); }
+    } catch (e) { toast(e.message, 4); }
+    finally { btn.disabled = false; btn.textContent = "Gelenler'e ekle"; }
+    return;
+  }
+  // Dosya yükleme
+  const bekleyen = secilenler.filter(d => d.durum !== "bitti");
+  if (!secilenler.length) return toast("Önce dosya seçin");
+  if (!(A && A.yukle)) return toast("Dosya yükleme sadece Android uygulamasında çalışır");
+  yukleniyor = true; btn.disabled = true; btn.innerHTML = '<span class="dondur"></span> Yükleniyor…';
+  dosyaListesiCiz();
+  await new Promise(bitti => {
+    yuklemeSonu = bitti;
+    A.yukle(JSON.stringify({sahip: ayar.sahip, depo: ayar.depo, anahtar: ayar.anahtar,
+      dosyalar: secilenler.map((d, i) => ({sira: i, uri: d.uri, ad: d.ad, mime: d.mime, boyut: d.boyut})).filter((d, i) => secilenler[i].durum !== "bitti")}));
+  });
+  yuklemeSonu = null; yukleniyor = false;
+  const biten = secilenler.filter(d => d.durum === "bitti" && d.url && !d.listede);
+  try {
+    if (biten.length) {
+      const kayitlar = numaraVer(biten.map(d => ({url: d.url, baslik: baslikTemiz(d.ad.replace(/\.[^.]+$/, "")), bilgi: {tur: d.tur, sure: d.sure, boyut: d.boyut, tarih: Math.floor(Date.now() / 1000)}})));
+      if ($("ekleBaslik").value.trim()) { const ortak = baslikTemiz($("ekleBaslik").value), hane = Math.max(2, String(kayitlar.length).length); kayitlar.forEach((k, i) => k.baslik = kayitlar.length === 1 ? ortak : `${ortak} ${String(i + 1).padStart(hane, "0")}`); }
+      await listeyeEkle(kayitlar, hoca, `${hoca}: ${kayitlar.length} dosya yüklendi`);
+      biten.forEach(d => d.listede = true);
+      localStorage.setItem("sm_sonHoca", hoca);
+    }
+    const hatali = secilenler.filter(d => d.durum === "hata").length;
+    toast(`${biten.length} dosya Gelenler'e eklendi` + (hatali ? ` · ${hatali} tanesi yüklenemedi` : ""), 4);
+    if (!hatali) { secilenler = []; dosyaListesiCiz(); $("ekleBaslik").value = ""; ekleKapat(); }
+    gelenYukle(true);
+  } catch (e) { toast(e.message, 4); }
+  finally { btn.disabled = false; btn.textContent = "Gelenler'e ekle"; }
+}
+
 /* Başka uygulamadan Paylaş ile gelen link */
-window.paylasilanLink = function () {
-  toast("Sesleri Telegram botunuza gönderin, metinler burada görünür.", 4);
+window.paylasilanLink = async function (metin) {
+  const u = String(metin || "").match(/https?:\/\/\S+/g);
+  if (!u) return toast("Paylaşılan metinde link yok");
+  okuyucuKapat(); ayarKapat(); sayfa("gelen");
+  await ekleAc(); if (!$("ekle").classList.contains("acik")) return;
+  $("ekleTur").children[0].click();
+  const k = $("linkKutu"); k.value = (k.value.trim() ? k.value.trim() + "\n" : "") + u.join("\n");
 };
 
 /* ---------- Başlangıç ---------- */
