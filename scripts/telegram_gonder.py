@@ -1,0 +1,68 @@
+"""Telegram'dan gelen seslerin çıkan metinlerini (.txt) aynı sohbete geri gönderir."""
+import json
+import os
+import sys
+import urllib.request
+import uuid
+from pathlib import Path
+
+TOKEN = os.environ.get("TG_BOT_TOKEN", "").strip()
+
+
+def sure(sn):
+    sn = int(sn or 0)
+    return f"{sn // 3600}:{sn % 3600 // 60:02}:{sn % 60:02}" if sn >= 3600 else f"{sn // 60}:{sn % 60:02}"
+
+
+def belge_gonder(chat, dosya: Path, aciklama: str, cevap_no=None):
+    sinir = uuid.uuid4().hex
+    parcalar = []
+
+    def alan(ad, deger):
+        parcalar.append(f'--{sinir}\r\nContent-Disposition: form-data; name="{ad}"\r\n\r\n{deger}\r\n'.encode())
+
+    alan("chat_id", chat)
+    alan("caption", aciklama[:1000])
+    if cevap_no:
+        alan("reply_to_message_id", cevap_no)
+        alan("allow_sending_without_reply", "true")
+    ad = dosya.name.replace('"', "")
+    parcalar.append(
+        f'--{sinir}\r\nContent-Disposition: form-data; name="document"; filename="{ad}"\r\n'
+        f"Content-Type: text/plain; charset=utf-8\r\n\r\n".encode() + dosya.read_bytes() + b"\r\n")
+    parcalar.append(f"--{sinir}--\r\n".encode())
+    istek = urllib.request.Request(
+        f"https://api.telegram.org/bot{TOKEN}/sendDocument", data=b"".join(parcalar),
+        headers={"Content-Type": f"multipart/form-data; boundary={sinir}"})
+    with urllib.request.urlopen(istek, timeout=120) as r:
+        return json.load(r).get("ok")
+
+
+def main(klasor):
+    if not TOKEN:
+        return
+    sayi = 0
+    for js in sorted(Path(klasor).rglob("*.json")):
+        try:
+            v = json.loads(js.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        kaynak = v.get("kaynak") or ""
+        if not kaynak.startswith("tg://"):
+            continue
+        chat, mesaj = kaynak[5:].split("/")[:2]
+        txt = js.with_suffix(".txt")
+        if not txt.exists():
+            continue
+        dil = {"tr": "Türkçe", "uz": "Özbekçe"}.get(v.get("dil"), "")
+        aciklama = f"📝 {v.get('baslik')}\n{v.get('hoca')} · {sure(v.get('sure_sn'))} · {dil}"
+        try:
+            if belge_gonder(chat, txt, aciklama, mesaj):
+                sayi += 1
+        except Exception as e:
+            print("Gönderilemedi:", js.name, e)
+    print(f"Telegram'a {sayi} metin gönderildi")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1] if len(sys.argv) > 1 else "metinler")

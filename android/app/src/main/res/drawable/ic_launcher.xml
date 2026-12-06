@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Yeşil zemin üzerinde ses dalgası + metin satırları -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#0F7A5C" android:pathData="M54,4a50,50 0,1 1,0 100a50,50 0,1 1,0 -100z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M26,44h5v20h-5z M35,36h5v36h-5z M44,46h5v16h-5z"/>
+    <path android:fillColor="#BFE8D9" android:pathData="M56,40h28v5h-28z M56,51.5h22v5h-22z M56,63h26v5h-26z"/>
+</vector>

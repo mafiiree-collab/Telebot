@@ -1,0 +1,13 @@
+# ===== SES LİNKLERİ =====
+# Nasıl yazılır:
+#   hoca: Hocanın Adı        -> altındaki linkler bu hocanın klasörüne gider
+#   https://...              -> dili uygulama kendisi bulur (Türkçe mi Özbekçe mi)
+#   tr https://...           -> Türkçe olduğunu siz söylersiniz
+#   uz https://...           -> Özbekçe olduğunu siz söylersiniz
+# '#' ile başlayan satırlar not satırıdır, okunmaz.
+# Daha önce çevrilmiş link tekrar çevrilmez, gönül rahatlığıyla ekleyin.
+
+hoca: Örnek Hoca
+# tr https://ornek.com/sohbet1.mp3
+# uz https://t.me/kanal/123
+# https://ornek.com/sohbet2.mp3

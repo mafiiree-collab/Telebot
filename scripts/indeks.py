@@ -1,0 +1,34 @@
+"""metinler/ klasöründeki tüm kayıtların listesini metinler/index.json olarak yazar (uygulama bunu okur)."""
+import json
+from pathlib import Path
+
+KOK = Path(__file__).resolve().parent.parent
+METINLER = KOK / "metinler"
+
+
+def main():
+    liste = []
+    for js in sorted(METINLER.rglob("*.json")):
+        if js.name == "index.json":
+            continue
+        try:
+            v = json.loads(js.read_text(encoding="utf-8"))
+        except Exception as e:  # bozuk dosyayı atla
+            print(f"Atlandı: {js} ({e})")
+            continue
+        yol = js.relative_to(KOK).as_posix()
+        liste.append({
+            "id": v.get("id"), "baslik": v.get("baslik"), "hoca": v.get("hoca"),
+            "kaynak": v.get("kaynak"), "dil": v.get("dil"), "sure_sn": v.get("sure_sn"),
+            "tarih": v.get("tarih"), "ses_dosyasi": v.get("ses_dosyasi"),
+            "parca_sayisi": len(v.get("parcalar") or []),
+            "json": yol, "txt": yol[:-5] + ".txt",
+        })
+    liste.sort(key=lambda x: (x["hoca"] or "", x["tarih"] or "", x["baslik"] or ""))
+    METINLER.mkdir(exist_ok=True)
+    (METINLER / "index.json").write_text(json.dumps(liste, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"index.json: {len(liste)} kayıt")
+
+
+if __name__ == "__main__":
+    main()

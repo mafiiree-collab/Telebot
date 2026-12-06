@@ -1,0 +1,113 @@
+name: Sesleri Metne Çevir
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Model: small = hızlı, medium = dengeli, large-v3 = en iyi ama yavaş"
+        type: choice
+        options: [medium, small, large-v3-turbo, large-v3]
+        default: medium
+  push:
+    paths: ["linkler.txt"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: metne-cevir
+  cancel-in-progress: false
+
+jobs:
+  hazirla:
+    runs-on: ubuntu-latest
+    outputs:
+      liste: ${{ steps.h.outputs.liste }}
+      sayi: ${{ steps.h.outputs.sayi }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: h
+        run: python3 scripts/hazirla.py
+
+  cevir:
+    needs: hazirla
+    if: needs.hazirla.outputs.sayi != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        include: ${{ fromJSON(needs.hazirla.outputs.liste) }}
+    name: "${{ matrix.hoca }} - ${{ matrix.id }}"
+    env:
+      MODEL: ${{ inputs.model || 'medium' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Modeli önbellekten al
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: whisper-${{ env.MODEL }}
+      - run: pip install -r requirements.txt
+      - name: İndir ve metne çevir
+        env:
+          URL: ${{ matrix.url }}
+          DIL: ${{ matrix.dil }}
+          HOCA: ${{ matrix.hoca }}
+          BASLIK: ${{ matrix.baslik }}
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_API_ID: ${{ secrets.TG_API_ID }}
+          TG_API_HASH: ${{ secrets.TG_API_HASH }}
+          ID: ${{ matrix.id }}
+        run: python scripts/cevir.py --url "$URL" --dil "$DIL" --hoca "$HOCA" --baslik "$BASLIK" --id "$ID" --model "$MODEL" --cikti cikti
+      - uses: actions/upload-artifact@v4
+        with:
+          name: metin-${{ matrix.id }}
+          path: |
+            cikti/
+            ses/
+          if-no-files-found: ignore
+          retention-days: 3
+
+  kaydet:
+    needs: [hazirla, cevir]
+    if: always() && needs.hazirla.outputs.sayi != '0'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: metin-*
+          merge-multiple: true
+          path: gelen
+      - name: Dinleme seslerini Release'e yükle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls gelen/ses/*.m4a >/dev/null 2>&1 || { echo "Ses yok"; exit 0; }
+          gh release view sesler >/dev/null 2>&1 || gh release create sesler -t "Sesler" -n "Uygulamada dinlemek için sıkıştırılmış ses kopyaları"
+          gh release upload sesler gelen/ses/*.m4a --clobber
+      - name: Metinleri depoya kaydet
+        run: |
+          [ -d gelen/cikti ] || { echo "Kaydedilecek metin yok"; exit 0; }
+          mkdir -p metinler
+          cp -r gelen/cikti/. metinler/
+          python3 scripts/indeks.py
+          echo "$(cd gelen/cikti && find . -name '*.json' | wc -l) yeni metin"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add metinler
+          git diff --cached --quiet && { echo "Değişiklik yok"; exit 0; }
+          git commit -m "Yeni metinler eklendi"
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
+      - name: Metinleri Telegram'a gönder
+        if: always()
+        env:
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+        run: '[ -d gelen/cikti ] && [ -n "$TG_BOT_TOKEN" ] && python3 scripts/telegram_gonder.py gelen/cikti || true' 

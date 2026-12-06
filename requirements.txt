@@ -1,0 +1,3 @@
+faster-whisper>=1.1.0
+yt-dlp
+telethon>=1.36

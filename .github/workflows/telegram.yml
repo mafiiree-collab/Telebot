@@ -1,0 +1,48 @@
+name: Telegram'dan Al
+
+# Bota gelen sesleri her 10 dakikada bir kontrol eder (elle de başlatılabilir)
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: telegram-al
+  cancel-in-progress: false
+
+jobs:
+  al:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Bot ayarlı mı?
+        id: kontrol
+        env:
+          T: ${{ secrets.TG_BOT_TOKEN }}
+        run: '[ -n "$T" ] && echo var=1 >> "$GITHUB_OUTPUT" || echo "TG_BOT_TOKEN yok, atlanıyor"'
+      - uses: actions/checkout@v4
+        if: steps.kontrol.outputs.var == '1'
+      - name: Yeni sesleri al
+        id: al
+        if: steps.kontrol.outputs.var == '1'
+        env:
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_SAHIP: ${{ secrets.TG_SAHIP }}
+        run: python3 scripts/telegram_al.py
+      - name: Kaydet ve çeviriyi başlat
+        if: steps.kontrol.outputs.var == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          YENI: ${{ steps.al.outputs.yeni }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add linkler.txt telegram/durum.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Telegram: ${YENI:-0} yeni ses"
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
+          # Bot'un yaptığı push başka iş başlatmaz; çeviriyi elle tetikle
+          if [ "${YENI:-0}" != "0" ]; then gh workflow run metne-cevir.yml --ref "${GITHUB_REF_NAME}"; fi
