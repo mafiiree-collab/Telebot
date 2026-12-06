@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       model:
-        description: "Model: small = hızlı, medium = dengeli, large-v3 = en iyi ama yavaş"
+        description: "Model: large-v3 = en doğru (varsayılan), turbo = daha hızlı, medium/small = hızlı ama hatalı"
         type: choice
-        options: [medium, small, large-v3-turbo, large-v3]
-        default: medium
+        options: [large-v3, large-v3-turbo, medium, small]
+        default: large-v3
   push:
     paths: ["linkler.txt"]
 
@@ -41,7 +41,7 @@ jobs:
         include: ${{ fromJSON(needs.hazirla.outputs.liste) }}
     name: "${{ matrix.hoca }} - ${{ matrix.id }}"
     env:
-      MODEL: ${{ inputs.model || 'medium' }}
+      MODEL: ${{ inputs.model || 'large-v3' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -53,6 +53,11 @@ jobs:
         with:
           path: ~/.cache/huggingface
           key: whisper-${{ env.MODEL }}
+      - name: Kur'an metnini önbellekten al
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/kuran
+          key: kuran-v1
       - run: pip install -r requirements.txt
       - name: İndir ve metne çevir
         env:

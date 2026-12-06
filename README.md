@@ -23,8 +23,15 @@ Hocaların ses kayıtlarını (Türkçe / Özbekçe) Telegram botu üzerinden me
 Bot mesajlara 5 dakikada bir bakar (GitHub bazen geciktirebilir).
 Çevrilemeyen sesler bota ❌ ile bildirilir; tekrar denemek için sesi yeniden iletin.
 
+## Doğruluk
+- Varsayılan model **large-v3** (en doğru, yavaş): 1 saatlik ses yaklaşık 1–2,5 saat sürer. 2,5 saatten uzun seslerde GitHub'ın 6 saat sınırı yüzünden otomatik olarak large-v3-turbo kullanılır.
+- **Ayetler:** konuşmadaki Arapça okuyuş bulunur, Arapça olarak yeniden çevrilir ve Kur'an metniyle eşleştirilir. Bulunursa yerine harekeli gerçek ayet metni, sure:ayet ve meal (Türkçe: Diyanet, Özbekçe: Muhammad Sodiq) yazılır:
+  `📖 [12:40] ﴿...﴾ (Bakara 2:153)` + `Meal: ...`
+- Kur'an'dan olmayan Arapça (dua, hadis) Arapça harflerle ayrı satıra yazılır.
+- Kur'an metni: api.alquran.cloud (Tanzil).
+
 ## Dosyalar
 - `linkler.txt` → sıradaki sesler (bot doldurur)
 - `metinler/` → çıkan metinler: .txt, .srt (zamanlı), .json
 - Release **sesler** → sıkıştırılmış ses kopyaları
-- Elle çeviri: Actions → **Sesleri Metne Çevir** → Run workflow (model: small / medium / large-v3-turbo / large-v3; Özbekçe için large-v3 daha iyi)
+- Elle çeviri: Actions → **Sesleri Metne Çevir** → Run workflow (model seçilebilir; varsayılan large-v3)
