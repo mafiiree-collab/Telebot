@@ -50,7 +50,7 @@ def zaman(sn: float, srt=False) -> str:
     return f"{sa:02}:{d:02}:{s:02},{ms:03}" if srt else f"{sa:02}:{d:02}:{s:02}"
 
 
-def telegram_indir(url: str, klasor: Path, kanca=None):
+def telegram_indir(url: str, klasor: Path, kanca=None, kanal=None):
     """tg://<chat>/<mesaj> — bota iletilen dosyayı indirir (Bot API'nin 20 MB sınırı yok, 2 GB'a kadar)."""
     import asyncio
     import os
@@ -68,7 +68,7 @@ def telegram_indir(url: str, klasor: Path, kanca=None):
         await istemci.start(bot_token=token)
         try:
             # Özel sohbetteki mesajlar numarayla doğrudan alınabilir
-            m = await istemci.get_messages(None, ids=mesaj_no)
+            m = await istemci.get_messages(kanal, ids=mesaj_no)  # kanal None: bota gelen mesaj
             if not m or not m.media:
                 raise SystemExit("Telegram mesajı bulunamadı (silinmiş olabilir)")
             son = [0]
@@ -116,11 +116,56 @@ def dogrudan_indir(url: str, klasor: Path, kanca=None):
     return hedef, re.sub(r"^ses_\d+_\d+$", "", Path(ad).stem)
 
 
+TME = re.compile(r"https?://(?:www\.)?(?:t|telegram)\.me/(?:s/)?([A-Za-z0-9_]{4,})/(\d+)")
+
+
+def telegram_link_indir(url: str, klasor: Path, kanca=None):
+    """https://t.me/kanal/123 — herkese açık kanaldaki ses/video.
+    Sırayla dener: 1) Telegram'ın açık önizleme sayfasındaki dosya, 2) bot (Telethon), 3) yt-dlp."""
+    import html
+    import urllib.request
+    kanal, no = TME.match(url).groups()
+    hatalar = []
+    # 1) Önizleme sayfası: sesli mesaj ve videoların doğrudan dosya adresi burada olur
+    try:
+        istek = urllib.request.Request(f"https://t.me/{kanal}/{no}?embed=1&mode=tme", headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(istek, timeout=60) as r:
+            sayfa = r.read().decode("utf-8", "replace")
+        m = re.search(r'<(?:audio|video)[^>]+src="([^"]+)"', sayfa)
+        if m:
+            baslik = ""
+            t = re.search(r'class="tgme_widget_message_text[^"]*"[^>]*>(.*?)</div>', sayfa, re.S)
+            if t:
+                baslik = html.unescape(re.sub(r"<[^>]+>", " ", t.group(1))).strip().split("\n")[0][:80]
+            dosya, _ = dogrudan_indir(html.unescape(m.group(1)), klasor, kanca)
+            return dosya, baslik or f"{kanal} {no}"
+        hatalar.append("önizlemede dosya yok")
+    except Exception as e:
+        hatalar.append(f"önizleme: {e}")
+    # 2) Bot ile (mp3 gibi dosyalar önizlemede çıkmaz)
+    try:
+        return telegram_indir(f"tg://{kanal}/{no}", klasor, kanca, kanal=kanal)
+    except BaseException as e:
+        hatalar.append(f"bot: {e}")
+    # 3) yt-dlp (açık kanal videoları)
+    try:
+        return ytdlp_indir(url, klasor, kanca)
+    except Exception as e:
+        hatalar.append(f"yt-dlp: {e}")
+    raise SystemExit("Telegram linkinden indirilemedi (gizli kanal olabilir; dosyayı bota iletin). " + " | ".join(hatalar))
+
+
 def indir(url: str, klasor: Path, kanca=None):
     if url.startswith("tg://"):
         return telegram_indir(url, klasor, kanca)
+    if TME.match(url):
+        return telegram_link_indir(url, klasor, kanca)
     if "/releases/download/" in url or MEDYA_UZANTI.search(url):
         return dogrudan_indir(url, klasor, kanca)
+    return ytdlp_indir(url, klasor, kanca)
+
+
+def ytdlp_indir(url: str, klasor: Path, kanca=None):
 
     def ytdlp_kanca(d):
         if kanca and d.get("status") == "downloading":
