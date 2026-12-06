@@ -1,7 +1,8 @@
-# Ses Metin Botu
+# Ses Metin
 
-Hocaların ses kayıtlarını (Türkçe / Özbekçe) Telegram botu üzerinden metne çevirir.
-Çeviri GitHub'da yapılır; her sesin .txt metni bota geri gelir.
+Hocaların ses kayıtlarını (Türkçe / Özbekçe) metne çevirir.
+**Giriş:** sesler Telegram botuna gönderilir. **Çıkış:** metinler Android uygulamasında okunur, aranır, sesle birlikte dinlenir.
+Çeviri GitHub'da yapılır; bot sadece kısa "metin hazır" bildirimi gönderir.
 
 ## Kurulum (bir kere)
 1. **@BotFather** → `/newbot` → bot anahtarını alın.
@@ -29,6 +30,12 @@ Bot mesajlara 5 dakikada bir bakar (GitHub bazen geciktirebilir).
   `📖 [12:40] ﴿...﴾ (Bakara 2:153)` + `Meal: ...`
 - Kur'an'dan olmayan Arapça (dua, hadis) Arapça harflerle ayrı satıra yazılır.
 - Kur'an metni: api.alquran.cloud (Tanzil).
+
+## Android uygulaması (okuyucu)
+- Kütüphane (hoca hoca, yeni gelen metinler rozetli), Ara (dakika:saniye ile), Durum (sıradaki sesler)
+- Okuyucu: ayetler harekeli, sağdan sola, sure:ayet ve mealiyle ayrı kutuda; dinlerken okunan cümle vurgulanır
+- Public depoda anahtar gerekmez (Ayarlar: kullanıcı adı + depo adı)
+- Derleme sadece elle: Actions → **APK Derle** → Run workflow; APK, Releases → **apk** altına konur
 
 ## Dosyalar
 - `linkler.txt` → sıradaki sesler (bot doldurur)

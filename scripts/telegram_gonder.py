@@ -1,4 +1,5 @@
-"""Telegram'dan gelen seslerin çıkan metinlerini (.txt) aynı sohbete geri gönderir."""
+"""Telegram'dan gelen sesler çevrilince bota kısa "hazır" bildirimi gönderir (metin uygulamada okunur).
+TG_METIN_GONDER=1 ise .txt dosyası da gönderilir."""
 import json
 import os
 import sys
@@ -38,6 +39,16 @@ def belge_gonder(chat, dosya: Path, aciklama: str, cevap_no=None):
         return json.load(r).get("ok")
 
 
+def mesaj_gonder(chat, metin, cevap_no=None):
+    veri = {"chat_id": chat, "text": metin}
+    if cevap_no:
+        veri.update(reply_to_message_id=int(cevap_no), allow_sending_without_reply=True)
+    istek = urllib.request.Request(f"https://api.telegram.org/bot{TOKEN}/sendMessage", data=json.dumps(veri).encode(),
+                                   headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(istek, timeout=60) as r:
+        return json.load(r).get("ok")
+
+
 def main(klasor):
     if not TOKEN:
         return
@@ -53,16 +64,20 @@ def main(klasor):
             continue
         chat, mesaj = kaynak[5:].split("/")[:2]
         txt = js.with_suffix(".txt")
-        if not txt.exists():
-            continue
         dil = {"tr": "Türkçe", "uz": "Özbekçe"}.get(v.get("dil"), "")
-        aciklama = f"📝 {v.get('baslik')}\n{v.get('hoca')} · {sure(v.get('sure_sn'))} · {dil}"
+        ayet_say = sum(1 for x in v.get("parcalar") or [] if x.get("ayet"))
+        aciklama = (f"✅ Metin hazır: {v.get('baslik')}\n{v.get('hoca')} · {sure(v.get('sure_sn'))} · {dil}"
+                    + (f" · {ayet_say} ayet" if ayet_say else "") + "\n📱 Uygulamada açabilirsiniz.")
         try:
-            if belge_gonder(chat, txt, aciklama, mesaj):
+            if os.environ.get("TG_METIN_GONDER") == "1" and txt.exists():
+                ok = belge_gonder(chat, txt, aciklama, mesaj)
+            else:
+                ok = mesaj_gonder(chat, aciklama, mesaj)
+            if ok:
                 sayi += 1
         except Exception as e:
             print("Gönderilemedi:", js.name, e)
-    print(f"Telegram'a {sayi} metin gönderildi")
+    print(f"Telegram'a {sayi} bildirim gönderildi")
     # Bu turda çevrilemeyen Telegram seslerini bildir
     try:
         liste = json.loads(os.environ.get("LISTE") or "[]")

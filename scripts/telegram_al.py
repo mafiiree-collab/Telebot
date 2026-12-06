@@ -32,7 +32,7 @@ YARDIM = (
     "• /ara sabır — bütün metinlerde arar, dakika:saniye ile gösterir\n"
     "• /liste — hocalar ve kayıt sayıları\n\n"
     "Bot mesajlara birkaç dakikada bir bakar; cevap biraz gecikebilir.\n"
-    "Çeviri bitince her sesin .txt metni buraya gelir."
+    "Çeviri bitince metin uygulamada görünür, buraya da kısa bildirim gelir."
 )
 METINLER = KOK / "metinler"
 
@@ -231,7 +231,7 @@ def main():
                 ek.append((f"{dil} " if dil in ("tr", "uz") else "") + (f"{baslik} | " if baslik else "") + url)
                 toplam += 1
             hocalar = sorted({h for h, *_ in liste})
-            yaz(chat, f"✅ {len(liste)} ses sıraya alındı ({', '.join(hocalar)}).\nÇeviri bitince metinler buraya gelecek.")
+            yaz(chat, f"✅ {len(liste)} ses sıraya alındı ({', '.join(hocalar)}).\nÇeviri bitince metinler uygulamada görünecek.")
         if ek:
             LINKLER.write_text(mevcut.rstrip("\n") + "\n" + "\n".join(ek) + "\n", encoding="utf-8")
 
