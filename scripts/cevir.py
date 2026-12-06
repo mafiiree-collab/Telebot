@@ -5,6 +5,9 @@ import os
 import re
 import subprocess
 import tempfile
+import time
+
+BASLAMA = time.time()
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -12,9 +15,17 @@ import yt_dlp
 from faster_whisper import WhisperModel, decode_audio
 
 import ayet
+import ilerleme
 
 ORNEK = 16000  # Whisper 16 kHz ses ister
-UZUN_SES = 2.5 * 3600  # bundan uzun seslerde large-v3 GitHub'ın 6 saat sınırına yetişmeyebilir
+# GitHub bir işi en fazla 6 saat (360 dk) çalıştırır. Yarıda kesilip emek boşa gitmesin diye:
+CEVIRI_SINIRI = 290 * 60   # 4 sa 50 dk: çeviriyi durdur, o ana kadarkini kaydet, kalanı sonra devam etsin
+AYET_SINIRI = 305 * 60     # bundan sonra ayet aramasına başlama (sonraki turda yapılır)
+SON_SINIR = 335 * 60       # ayet araması da en geç burada biter
+
+
+def gecen():
+    return time.time() - float(os.environ.get("BASLANGIC") or BASLAMA)
 
 DILLER = {"tr": "Türkçe", "uz": "Özbekçe"}
 # Modele konuyu ve dini terimleri tanıtan ipucu cümleleri
@@ -39,7 +50,7 @@ def zaman(sn: float, srt=False) -> str:
     return f"{sa:02}:{d:02}:{s:02},{ms:03}" if srt else f"{sa:02}:{d:02}:{s:02}"
 
 
-def telegram_indir(url: str, klasor: Path):
+def telegram_indir(url: str, klasor: Path, kanca=None):
     """tg://<chat>/<mesaj> — bota iletilen dosyayı indirir (Bot API'nin 20 MB sınırı yok, 2 GB'a kadar)."""
     import asyncio
     import os
@@ -64,6 +75,8 @@ def telegram_indir(url: str, klasor: Path):
 
             def ilerleme(alinan, toplam):
                 y = int(alinan * 100 / (toplam or 1))
+                if kanca:
+                    kanca(alinan * 100 / (toplam or 1))
                 if y >= son[0] + 10:
                     son[0] = y
                     print(f"  indiriliyor %{y}")
@@ -79,10 +92,18 @@ def telegram_indir(url: str, klasor: Path):
     return asyncio.run(calis())
 
 
-def indir(url: str, klasor: Path):
+def indir(url: str, klasor: Path, kanca=None):
     if url.startswith("tg://"):
-        return telegram_indir(url, klasor)
+        return telegram_indir(url, klasor, kanca)
+
+    def ytdlp_kanca(d):
+        if kanca and d.get("status") == "downloading":
+            toplam = d.get("total_bytes") or d.get("total_bytes_estimate") or 0
+            if toplam:
+                kanca(d.get("downloaded_bytes", 0) * 100 / toplam)
+
     ayar = {
+        "progress_hooks": [ytdlp_kanca],
         "format": "bestaudio/best",
         "outtmpl": str(klasor / "ses.%(ext)s"),
         "quiet": True,
@@ -129,7 +150,7 @@ def dil_olasiligi(model, ses, dil):
         return 0.0, 1.0
 
 
-def ayetleri_isle(model, ses, parcalar, dil):
+def ayetleri_isle(model, ses, parcalar, dil, il=None):
     """Konuşmanın içindeki Arapça okuyuşu bulur; Kur'an ise gerçek ayet metniyle değiştirir."""
     if not parcalar:
         return parcalar
@@ -147,6 +168,11 @@ def ayetleri_isle(model, ses, parcalar, dil):
     # 1) ~12 sn'lik gruplarla tarama; şüpheli grupta parça parça bakış (kısa ayetler kaçmasın)
     i = 0
     while i < len(parcalar):
+        if gecen() > SON_SINIR:
+            print("Süre sınırı: ayet taramasının kalanı atlandı")
+            break
+        if il:
+            il.guncelle("ayetler aranıyor", 90 + 9 * i / len(parcalar))
         j = i
         while j + 1 < len(parcalar) and parcalar[j + 1]["son"] - parcalar[i]["bas"] <= 12:
             j += 1
@@ -196,6 +222,17 @@ def ayetleri_isle(model, ses, parcalar, dil):
     return sonuc
 
 
+def yarim_kaydet(a, baslik, dil, parcalar, offset, sure_sn, durdurma, onceki, ceviri_bitti=False):
+    """Süre dolunca / durdurulunca o ana kadarki metni saklar; sonraki turda kaldığı yerden devam edilir."""
+    Path("yarim").mkdir(exist_ok=True)
+    v = {"id": a.id, "url": a.url, "baslik": baslik, "hoca": a.hoca, "dil": dil, "model": a.model,
+         "offset": round(offset, 2), "sure_sn": round(sure_sn, 1), "durdurma": durdurma,
+         "ceviri_bitti": ceviri_bitti, "tur": (onceki or {}).get("tur", 0) + 1,
+         "tarih": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M"), "parcalar": parcalar}
+    Path("yarim", f"{a.id}.json").write_text(json.dumps(v, ensure_ascii=False), encoding="utf-8")
+    print(f"YARIM KAYDEDİLDİ ({durdurma}): {zaman(offset)} / {zaman(sure_sn)} — {len(parcalar)} parça")
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--url", required=True)
@@ -207,10 +244,28 @@ def main():
     p.add_argument("--cikti", default="cikti")
     a = p.parse_args()
 
+    # Daha önce yarım kaldıysa kaldığı yerden devam
+    onceki = None
+    yf = Path(__file__).resolve().parent.parent / "yarim" / f"{a.id}.json"
+    if yf.exists():
+        onceki = json.loads(yf.read_text(encoding="utf-8"))
+        a.model = onceki.get("model") or a.model
+        print(f"Kaldığı yerden devam: {zaman(onceki.get('offset', 0))} (tur {onceki.get('tur', 1) + 1})")
+
+    il = ilerleme.Ilerleme(a.id, a.baslik or (onceki or {}).get("baslik") or "", a.hoca, a.model)
+    try:
+        _calis(a, il, onceki)
+    finally:
+        il.bitir()
+
+
+def _calis(a, il, onceki):
     with tempfile.TemporaryDirectory() as tmp:
         print(f"İndiriliyor: {a.url}")
-        dosya, kaynak_baslik = indir(a.url, Path(tmp))
-        baslik = a.baslik.strip() or kaynak_baslik
+        il.guncelle("indiriliyor", 0, zorla=True)
+        dosya, kaynak_baslik = indir(a.url, Path(tmp), kanca=lambda y: il.guncelle("indiriliyor", 0, indirme=round(y)))
+        baslik = a.baslik.strip() or (onceki or {}).get("baslik") or kaynak_baslik
+        il.guncelle(baslik=baslik)
         print(f"Başlık: {baslik}")
 
         # Uygulamada dinlemek için küçük, her telefonda çalan bir kopya (mono 32 kbps AAC)
@@ -224,34 +279,52 @@ def main():
             print("Uyarı: dinleme kopyası yapılamadı")
             ses_dosyasi = None
 
+        il.guncelle("model yükleniyor", 0, zorla=True)
         ses = decode_audio(str(dosya), sampling_rate=ORNEK)
         sure_sn = len(ses) / ORNEK
-        if a.model == "large-v3" and sure_sn > UZUN_SES:
-            print(f"Ses çok uzun ({zaman(sure_sn)}): süre sınırına yetişmek için large-v3-turbo kullanılıyor")
-            a.model = "large-v3-turbo"
         model = WhisperModel(a.model, device="cpu", compute_type="int8", cpu_threads=os.cpu_count() or 4)
-        dil = a.dil if a.dil in DILLER else dil_bul(model, ses)
+        dil = (onceki or {}).get("dil") or (a.dil if a.dil in DILLER else dil_bul(model, ses))
 
-        segmentler, bilgi = model.transcribe(
-            ses,
-            language=dil,
-            beam_size=5,
-            vad_filter=True,
-            initial_prompt=IPUCU[dil],
-            condition_on_previous_text=False,
-        )
-        parcalar = []
-        for s in segmentler:
-            metin = s.text.strip()
-            if metin:
-                parcalar.append({"bas": round(s.start, 2), "son": round(s.end, 2), "metin": metin})
-                print(f"[{zaman(s.start)}] {metin}")
-        parcalar = ayetleri_isle(model, ses, parcalar, dil)
+        parcalar = list((onceki or {}).get("parcalar") or [])
+        offset = float((onceki or {}).get("offset") or 0)
+        durdurma = None
+        if not (onceki or {}).get("ceviri_bitti"):
+            il.guncelle("çevriliyor", 90 * offset / sure_sn, zorla=True, sure_sn=round(sure_sn))
+            segmentler, _ = model.transcribe(
+                ses[int(offset * ORNEK):],
+                language=dil,
+                beam_size=5,
+                vad_filter=True,
+                initial_prompt=IPUCU[dil],
+                condition_on_previous_text=False,
+            )
+            son = offset
+            for s in segmentler:
+                metin = s.text.strip()
+                bas, bit = s.start + offset, s.end + offset
+                if metin:
+                    parcalar.append({"bas": round(bas, 2), "son": round(bit, 2), "metin": metin})
+                    print(f"[{zaman(bas)}] {metin}")
+                son = bit
+                il.guncelle("çevriliyor", 90 * bit / sure_sn)
+                if il.dur_istendi or gecen() > CEVIRI_SINIRI:
+                    durdurma = "elle" if il.dur_istendi else "otomatik"
+                    break
+            if durdurma:
+                il.guncelle("yarıda kaydedildi", 90 * son / sure_sn, zorla=True)
+                yarim_kaydet(a, baslik, dil, parcalar, son, sure_sn, durdurma, onceki)
+                return
+
+        if gecen() > AYET_SINIRI:  # çeviri bitti ama ayet aramasına vakit yok: sonraki tura bırak
+            yarim_kaydet(a, baslik, dil, parcalar, sure_sn, sure_sn, "otomatik", onceki, ceviri_bitti=True)
+            return
+        parcalar = ayetleri_isle(model, ses, parcalar, dil, il)
+        il.guncelle("kaydediliyor", 99, zorla=True)
 
     hedef = Path(a.cikti) / temiz_ad(a.hoca)
     hedef.mkdir(parents=True, exist_ok=True)
     ad = f"{temiz_ad(baslik)} [{a.id}]"
-    sure = zaman(bilgi.duration)
+    sure = zaman(sure_sn)
     tarih = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
     # 1) Düz metin (okumak için)
@@ -286,12 +359,13 @@ def main():
             f.write(f"{n}\n{zaman(x['bas'], True)} --> {zaman(x['son'], True)}\n{x['metin']}\n"
                     + (f"Meal: {meal}\n" if meal else "") + "\n")
 
-    # 3) Makine için (ileride arama / soru-cevap)
+    # 3) Makine için (uygulama, arama)
     with open(hedef / f"{ad}.json", "w", encoding="utf-8") as f:
         json.dump({
             "id": a.id, "baslik": baslik, "hoca": a.hoca, "kaynak": a.url,
-            "dil": dil, "sure_sn": round(bilgi.duration, 1), "model": a.model,
+            "dil": dil, "sure_sn": round(sure_sn, 1), "model": a.model,
             "tarih": tarih, "ses_dosyasi": ses_dosyasi, "parcalar": parcalar,
+            "tur": (onceki or {}).get("tur", 0) + 1,
         }, f, ensure_ascii=False, indent=1)
 
     print(f"Bitti: {hedef / ad} ({len(parcalar)} parça, {sure})")

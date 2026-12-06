@@ -83,6 +83,16 @@ mark{background:var(--vurgu);color:inherit;border-radius:3px;padding:0 1px}
 .ayet .ref{display:block;font-size:13px;color:var(--ana);font-weight:600;margin-top:4px}
 .ayet .meal{display:block;font-size:.85em;color:var(--soluk);margin-top:6px;line-height:1.55}
 .yeni{background:var(--hata);color:#fff}
+.gel{display:flex;gap:10px;align-items:flex-start;padding:12px;background:var(--kart);border:1px solid var(--cizgi);border-radius:12px;margin-bottom:8px}
+.gel.secili{border-color:var(--ana);background:var(--ana2)}
+.gel.kirmizi{border-color:var(--hata);background:#fdecea}
+@media (prefers-color-scheme:dark){.gel.kirmizi{background:#3a1a17}}
+.gel input[type=checkbox]{width:22px;height:22px;margin-top:2px;accent-color:var(--ana);flex:none}
+.gel .govde{flex:1;min-width:0}
+.cubuk{height:8px;border-radius:8px;background:var(--cizgi);overflow:hidden;margin:6px 0 2px}
+.cubuk>i{display:block;height:100%;background:var(--ana);transition:width .6s}
+.kirmizi .cubuk>i{background:var(--hata)}
+#navSayi:not(:empty){margin-left:3px;background:var(--hata);color:#fff;border-radius:9px;padding:0 6px;font-size:11px}
 /* Ayarlar */
 #ayarlar{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.45);display:none;align-items:flex-end}
 #ayarlar.acik{display:flex}
@@ -98,31 +108,38 @@ mark{background:var(--vurgu);color:inherit;border-radius:3px;padding:0 1px}
 </header>
 
 <main>
-  <!-- DURUM -->
-  <section class="sayfa" id="s-durum">
+  <!-- GELENLER -->
+  <section class="sayfa acik" id="s-gelen">
     <div class="kart">
       <div class="satir">
-        <div style="flex:1" id="durumOzet" class="kucuk-yazi">Yükleniyor…</div>
-        <button class="btn ikinci kucuk" onclick="durumYukle(true)">Yenile</button>
+        <div style="flex:1" id="gelenOzet" class="kucuk-yazi">Yükleniyor…</div>
+        <button class="btn ikinci kucuk" onclick="gelenYukle(true)">Yenile</button>
       </div>
-      <div class="kucuk-yazi" style="margin-top:6px">Sesleri Telegram botunuza gönderin; bot birkaç dakikada bir alır, metin bitince burada görünür.</div>
-      <div id="yonetici" style="display:none">
-        <button class="btn ikinci kucuk" style="margin-top:8px" onclick="telegramAl()">Telegram botundan şimdi al</button>
-        <label for="modelSec">Bekleyen ve hatalıları yeniden çevir</label>
-        <div class="satir">
-          <select id="modelSec">
-            <option value="large-v3">En doğru (yavaş)</option>
-            <option value="large-v3-turbo">Turbo (daha hızlı)</option>
-          </select>
-          <button class="btn kucuk" onclick="yenidenCevir()">Başlat</button>
-        </div>
+      <div id="anahtarUyari" class="kucuk-yazi" style="display:none;margin-top:8px;color:var(--uyari)">Çeviri başlatmak ve durdurmak için Ayarlar'a GitHub anahtarı girin.</div>
+      <label for="modelSec">Model</label>
+      <select id="modelSec">
+        <option value="large-v3">Whisper large-v3 — en doğru (önerilen, yavaş)</option>
+        <option value="large-v3-turbo">Whisper large-v3-turbo — 3-4 kat hızlı, biraz daha hatalı</option>
+        <option value="large-v2">Whisper large-v2 — eski büyük model</option>
+        <option value="medium">Whisper medium — hızlı, daha çok hata</option>
+        <option value="small">Whisper small — çok hızlı, en çok hata</option>
+      </select>
+      <div class="satir" style="margin-top:10px">
+        <button class="btn ikinci kucuk" onclick="tumunuSec()" id="tumBtn">Tümünü seç</button>
+        <button class="btn" style="flex:1" id="donusturBtn" onclick="donustur()" disabled>Metne dönüştür</button>
       </div>
+      <div class="satir" style="margin-top:8px">
+        <button class="btn ikinci kucuk" onclick="telegramAl()">Botu şimdi kontrol et</button>
+        <button class="btn ikinci kucuk" onclick="seciliSil()" id="silBtn" disabled>Seçilenleri sil</button>
+        <label class="kucuk-yazi" style="margin:0 0 0 auto;display:flex;align-items:center;gap:4px;white-space:nowrap"><input type="checkbox" id="bitenGoster" onchange="gelenCiz()"> Bitenler</label>
+      </div>
+      <div class="kucuk-yazi" style="margin-top:8px">Aynı anda 20 dosya çevrilir, fazlası sırada bekler. Her iş 4 sa 50 dk'da kendisi durup kaydeder ve kaldığı yerden devam eder (GitHub'ın 6 saat sınırı).</div>
     </div>
-    <div class="kart" id="durumListe"><div class="bos">Yükleniyor…</div></div>
+    <div id="gelenListe"><div class="bos">Yükleniyor…</div></div>
   </section>
 
   <!-- KÜTÜPHANE -->
-  <section class="sayfa acik" id="s-kutup">
+  <section class="sayfa" id="s-kutup">
     <div class="satir" style="margin-bottom:12px">
       <input type="search" id="kutupFiltre" placeholder="Başlık veya hoca ara" oninput="kutupCiz()">
       <button class="btn ikinci kucuk" onclick="indeksYukle(true).then(kutupCiz)">Yenile</button>
@@ -146,9 +163,9 @@ mark{background:var(--vurgu);color:inherit;border-radius:3px;padding:0 1px}
 </main>
 
 <nav>
-  <button data-s="kutup" class="acik" onclick="sayfa('kutup')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zm0 0a2 2 0 0 0 2 2h13"/></svg>Kütüphane</button>
+  <button data-s="gelen" class="acik" onclick="sayfa('gelen')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13l3.5 7v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/></svg>Gelenler<span id="navSayi"></span></button>
+  <button data-s="kutup" onclick="sayfa('kutup')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zm0 0a2 2 0 0 0 2 2h13"/></svg>Kütüphane</button>
   <button data-s="ara" onclick="sayfa('ara')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Ara</button>
-  <button data-s="durum" onclick="sayfa('durum')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Durum</button>
 </nav>
 
 <!-- OKUYUCU -->
@@ -328,10 +345,9 @@ function sayfa(ad) {
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("acik", b.dataset.s === ad));
   clearInterval(durumZamanlayici);
   if (!ayarTamam()) { ayarAc(); return; }
-  if (ad === "durum") { durumYukle(); durumZamanlayici = setInterval(() => durumYukle(), ayar.anahtar ? 20000 : 90000); }
+  if (ad === "gelen") { gelenYukle(); durumZamanlayici = setInterval(() => gelenYukle(), ayar.anahtar ? 15000 : 90000); }
   if (ad === "kutup") indeksYukle().then(kutupCiz).catch(e => $("kutupListe").innerHTML = `<div class="bos">${kacis(e.message)}</div>`);
   if (ad === "ara") hocaListesiDoldur();
-  $("yonetici").style.display = ayar.anahtar ? "block" : "none";
   window.scrollTo(0, 0);
 }
 
@@ -352,78 +368,179 @@ async function hocaListesiDoldur() {
   ah.value = oa;
 }
 
-/* ---------- DURUM ---------- */
-let durumMesgul = false, durumUrller = [];
-async function durumYukle(elle) {
-  if (durumMesgul) return; durumMesgul = true;
-  if (elle) $("durumOzet").innerHTML = '<span class="dondur"></span>';
-  try {
-    const [{metin}, idx, kosular] = await Promise.all([
-      linklerAl(), indeksYukle(true),
-      gh(`${depo()}/actions/workflows/metne-cevir.yml/runs?per_page=6`).catch(() => ({workflow_runs: []}))
-    ]);
-    const bitenler = new Map(idx.map(x => [x.id, x]));
-    // Son koşulardaki işler: "Hoca - id" adından eşleştir (yeni koşu eskisini ezer)
-    const isler = new Map(); let aktif = 0;
-    const runs = kosular.workflow_runs || [];
-    for (const k of runs) if (k.status !== "completed") aktif++;
-    const isListeleri = await Promise.all(runs.slice(0, 4).map(k => gh(`${depo()}/actions/runs/${k.id}/jobs?per_page=100`).catch(() => ({jobs: []}))));
-    for (let i = isListeleri.length - 1; i >= 0; i--) {
-      for (const j of isListeleri[i].jobs || []) {
-        const m = (j.name || "").match(/ - ([0-9a-f]{10})$/);
-        if (m) isler.set(m[1], {...j, kosuBitti: runs[i].status === "completed"});
-      }
-    }
-    const linkler = linkleriCoz(metin);
-    const gorulen = new Set(), satirlar = []; durumUrller = [];
-    let nBit = 0, nBekle = 0, nHata = 0, nCalis = 0;
-    for (const l of linkler.reverse()) {
-      if (gorulen.has(l.url)) continue; gorulen.add(l.url);
-      const id = await linkId(l.url), bitti = bitenler.get(id), j = isler.get(id);
-      let rozet, sinif = "", bilgi = "", tik = "";
-      if (bitti) { nBit++; rozet = "Bitti"; tik = `onclick="okuyucuAc('${id}')"`; bilgi = `${sure(bitti.sure_sn)} · ${DIL_AD[bitti.dil] || ""}`; }
-      else if (j && j.status === "in_progress") { nCalis++; rozet = "Çevriliyor"; sinif = "uyari"; bilgi = "Başladı: " + new Date(j.started_at).toLocaleTimeString("tr", {hour: "2-digit", minute: "2-digit"}); }
-      else if (j && j.status === "queued") { nBekle++; rozet = "Sırada"; sinif = "gri"; }
-      else if (j && j.conclusion === "success") { nCalis++; rozet = "Kaydediliyor"; sinif = "uyari"; }
-      else if (j && (j.conclusion === "failure" || j.conclusion === "cancelled" || j.conclusion === "timed_out")) {
-        nHata++; rozet = j.conclusion === "cancelled" ? "İptal" : "Hata"; sinif = "hata";
-        bilgi = `<a href="#" onclick="disAc('${kacis(j.html_url)}');return false">Ayrıntıya bak</a>`;
-      }
-      else { nBekle++; rozet = aktif ? "Sırada" : "Bekliyor"; sinif = "gri"; }
-      satirlar.push(`<div class="liste-oge ${tik ? "tiklanir" : ""}" ${tik}>
-        <div class="govde"><div class="baslik">${kacis(bitti?.baslik || l.baslik || l.hoca)}</div>
-        <div class="kucuk-yazi">${kacis(l.hoca)}</div>
-        <div class="kucuk-yazi">${l.url.startsWith("tg://") ? "📨 Telegram'dan gelen ses" : kacis(l.url)}</div>${bilgi ? `<div class="kucuk-yazi">${bilgi}</div>` : ""}</div>
-        <div style="text-align:right"><span class="rozet ${sinif}">${rozet}</span><br><span class="kucuk-yazi">${DIL_AD[l.dil]}</span>
-        ${!bitti && ayar.anahtar ? `<br><button class="btn ikinci kucuk" style="margin-top:4px" onclick="event.stopPropagation();linkSil(${durumUrller.push(l.url) - 1})">Sil</button>` : ""}</div></div>`);
-    }
-    $("durumListe").innerHTML = satirlar.join("") || `<div class="bos">Henüz link eklenmedi.</div>`;
-    $("durumOzet").textContent = `${nBit} bitti · ${nCalis} çevriliyor · ${nBekle} bekliyor` + (nHata ? ` · ${nHata} hata` : "") + (aktif ? " · GitHub çalışıyor" : "");
-  } catch (e) { $("durumOzet").textContent = e.message; }
-  finally { durumMesgul = false; }
+/* ---------- GELENLER (Telegram'dan gelen dosyalar) ---------- */
+let gelenler = [], secili = new Set(), gelenMesgul = false, saatSayaci = null;
+const KIRMIZI = 4.5 * 3600, SINIR = 290 * 60, SON = 335 * 60; // 4,5 saatte kırmızı; 4 sa 50 dk'da çeviri durup kaydedilir; en geç 5 sa 35 dk'da iş biter
+const ASAMA = {"başlıyor": "Başlıyor", "indiriliyor": "İndiriliyor", "model yükleniyor": "Model yükleniyor", "çevriliyor": "Çevriliyor",
+  "ayetler aranıyor": "Ayetler aranıyor", "kaydediliyor": "Kaydediliyor", "yarıda kaydedildi": "Yarıda kaydedildi"};
+function varsayilanAd(g) {
+  const t = g.tarih ? new Date(g.tarih * 1000).toLocaleString("tr", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}) : "#" + g.url.split("/").pop();
+  return (g.tur === "video" ? "Video" : "Ses kaydı") + " · " + t;
 }
-async function yenidenCevir() {
+function boyutYaz(b) { return b ? (b > 1e9 ? (b / 1e9).toFixed(1) + " GB" : Math.round(b / 1e6) + " MB") : ""; }
+function sureUzun(sn) { sn = Math.floor(sn); const s = Math.floor(sn / 3600), d = Math.floor(sn % 3600 / 60); return s ? `${s} sa ${d} dk` : `${d} dk ${sn % 60} sn`; }
+async function guvenli(f, varsayilan) { try { return await f(); } catch (e) { return varsayilan; } }
+
+async function ilerlemeOku() {
+  // 'ilerleme' etiketli issue'daki yorumlar: her çalışan iş kendi yüzdesini yazar
+  const issues = await gh(`${depo()}/issues?labels=ilerleme&state=open&per_page=1`);
+  if (!issues.length) return {};
+  const yorumlar = await gh(`${depo()}/issues/${issues[0].number}/comments?per_page=100`);
+  const map = {};
+  for (const y of yorumlar) {
+    const m = (y.body || "").match(/^<!--sesmetin:(\w+)-->[\s\S]*?```json\s*(\{[\s\S]*\})\s*```/);
+    if (m) { try { map[m[1]] = {...JSON.parse(m[2]), yorum: y.id}; } catch (e) {} }
+  }
+  return map;
+}
+async function yarimlarOku() {
+  const liste = await guvenli(() => gh(`${depo()}/contents/yarim?ref=${encodeURIComponent(ayar.dal || "main")}`), []);
+  const map = {};
+  await Promise.all((Array.isArray(liste) ? liste : []).filter(f => f.name.endsWith(".json")).map(async f => {
+    const v = await guvenli(async () => JSON.parse(await dosyaOku("yarim/" + f.name)), null);
+    if (v) map[f.name.slice(0, -5)] = v;
+  }));
+  return map;
+}
+async function islerOku() {
+  // Aktif koşulardaki işler: "Hoca - id" adından eşleştir
+  const runs = (await gh(`${depo()}/actions/workflows/metne-cevir.yml/runs?per_page=5`)).workflow_runs || [];
+  const aktif = runs.filter(k => k.status !== "completed");
+  const isler = {};
+  for (const k of aktif) {
+    const j = await guvenli(() => gh(`${depo()}/actions/runs/${k.id}/jobs?per_page=100`), {jobs: []});
+    for (const x of j.jobs || []) { const m = (x.name || "").match(/ - ([0-9a-f]{10})$/); if (m) isler[m[1]] = x; }
+  }
+  return {isler, aktif: aktif.length};
+}
+
+async function gelenYukle(elle) {
+  if (gelenMesgul) return; gelenMesgul = true;
+  if (elle) $("gelenOzet").innerHTML = '<span class="dondur"></span>';
   try {
-    await gh(`${depo()}/actions/workflows/metne-cevir.yml/dispatches`, {method: "POST", body: {ref: ayar.dal || "main", inputs: {model: $("modelSec").value}}});
-    toast("Başlatıldı. Birkaç saniye içinde durum güncellenir.");
-    setTimeout(() => durumYukle(), 6000);
+    const [{metin}, idx, dosyalar, hatali, yarim, ilerleme, is_] = await Promise.all([
+      linklerAl(), indeksYukle(true),
+      guvenli(async () => JSON.parse(await dosyaOku("telegram/dosyalar.json")), {}),
+      guvenli(async () => new Set((await dosyaOku("hatalar.txt")).split(/\s+/).filter(Boolean)), new Set()),
+      yarimlarOku(), guvenli(ilerlemeOku, {}), guvenli(islerOku, {isler: {}, aktif: 0})
+    ]);
+    const biten = new Map(idx.map(x => [x.id, x]));
+    const gorulen = new Set(), yeni = [];
+    for (const l of linkleriCoz(metin).reverse()) {
+      if (gorulen.has(l.url)) continue; gorulen.add(l.url);
+      const id = await linkId(l.url), d = dosyalar[l.url] || {};
+      const g = {...l, id, tur: d.tur || "ses", sure: d.sure, boyut: d.boyut, tarih: d.tarih,
+        bitti: biten.get(id), il: ilerleme[id], is: is_.isler[id], yarim: yarim[id], hata: hatali.has(id)};
+      g.durum = g.bitti ? "bitti" : g.il ? (g.il.dur ? "durduruluyor" : "calisiyor")
+        : g.is && g.is.status === "in_progress" ? "hazirlaniyor" : g.is && g.is.status === "queued" ? "sirada"
+        : g.yarim ? "yarim" : g.hata ? "hata" : "yeni";
+      g.secilebilir = ["yeni", "hata", "yarim"].includes(g.durum);
+      yeni.push(g);
+    }
+    gelenler = yeni;
+    for (const i of [...secili]) if (!gelenler.find(g => g.id === i && g.secilebilir)) secili.delete(i);
+    const say = k => gelenler.filter(g => g.durum === k).length;
+    $("gelenOzet").textContent = `${say("yeni") + say("yarim") + say("hata")} bekliyor · ${say("calisiyor") + say("hazirlaniyor") + say("durduruluyor")} çevriliyor · ${say("sirada")} sırada · ${say("bitti")} bitti`;
+    const bekleyen = say("yeni"); $("navSayi").textContent = bekleyen ? bekleyen : "";
+    gelenCiz();
+  } catch (e) { $("gelenOzet").textContent = e.message; }
+  finally { gelenMesgul = false; }
+}
+
+function gelenSatir(g) {
+  const ikon = g.tur === "video" ? "🎬" : "🎵";
+  const meta = [g.sure ? sure(g.sure) : "", boyutYaz(g.boyut), DIL_AD[g.dil], g.hoca].filter(Boolean).join(" · ");
+  let durum = "", ek = "", sinif = "", tik = "";
+  if (g.durum === "bitti") { durum = '<span class="rozet">Bitti</span>'; tik = `onclick="okuyucuAc('${g.id}')"`; }
+  else if (g.durum === "calisiyor" || g.durum === "durduruluyor") {
+    const gecen = Date.now() / 1000 - g.il.basladi, kirmizi = gecen >= KIRMIZI;
+    if (kirmizi) sinif = "kirmizi";
+    const yuzde = g.il.asama === "indiriliyor" && g.il.indirme != null ? g.il.indirme : g.il.yuzde;
+    durum = g.durum === "durduruluyor" ? '<span class="rozet uyari">Durduruluyor…</span>' : `<span class="rozet uyari">%${Math.round(yuzde)}</span>`;
+    ek = `<div class="cubuk"><i style="width:${Math.max(2, yuzde)}%"></i></div>
+      <div class="kucuk-yazi"><b>${ASAMA[g.il.asama] || kacis(g.il.asama)}</b>${g.il.asama === "indiriliyor" ? ` %${Math.round(yuzde)}` : ""} · ${kacis(g.il.model || "")} ·
+      <span class="gecen" data-bas="${g.il.basladi}">${sureUzun(gecen)}</span>
+      ${kirmizi ? `<br><span style="color:var(--hata)">⚠ 6 saat sınırına yaklaşıyor — ${gecen < SINIR ? `${sureUzun(SINIR - gecen)} sonra kendisi durup kaydedecek, kalanı otomatik devam eder` : `son aşamada; en geç ${sureUzun(Math.max(0, SON - gecen))} içinde kaydedip bitirecek`}</span>` : ""}</div>
+      ${ayar.anahtar && g.durum === "calisiyor" ? `<button class="btn ikinci kucuk" style="margin-top:6px" onclick="event.stopPropagation();durdur('${g.id}')">Durdur ve kaydet</button>` : ""}`;
+  }
+  else if (g.durum === "hazirlaniyor") durum = '<span class="rozet uyari">Hazırlanıyor</span>';
+  else if (g.durum === "sirada") durum = '<span class="rozet gri">Sırada</span>';
+  else if (g.durum === "yarim") {
+    const y = g.yarim, oran = y.sure_sn ? Math.round(100 * y.offset / y.sure_sn) : 0;
+    durum = `<span class="rozet uyari">Yarıda %${oran}</span>`;
+    ek = `<div class="cubuk"><i style="width:${oran}%"></i></div><div class="kucuk-yazi">${sure(y.offset)} / ${sure(y.sure_sn)} kaydedildi · ${y.durdurma === "elle" ? "siz durdurdunuz" : "süre sınırında durdu"} · seçip devam ettirebilirsiniz</div>`;
+  }
+  else if (g.durum === "hata") durum = '<span class="rozet hata">Hata</span>';
+  else durum = '<span class="rozet gri">Yeni</span>';
+  const kutu = g.secilebilir ? `<input type="checkbox" ${secili.has(g.id) ? "checked" : ""} onclick="event.stopPropagation();secDegis('${g.id}', this.checked)">` : `<span style="width:22px;flex:none;text-align:center">${ikon}</span>`;
+  return `<div class="gel ${secili.has(g.id) ? "secili" : ""} ${sinif} ${tik || g.secilebilir ? "tiklanir" : ""}" ${tik || (g.secilebilir ? `onclick="secDegis('${g.id}', ${!secili.has(g.id)})"` : "")}>
+    ${kutu}<div class="govde"><div class="baslik">${g.secilebilir ? ikon + " " : ""}${kacis(g.bitti?.baslik || g.baslik || varsayilanAd(g))}</div>
+    <div class="kucuk-yazi">${kacis(meta)}</div>${ek}</div><div>${durum}</div></div>`;
+}
+function gelenCiz() {
+  const goster = gelenler.filter(g => $("bitenGoster").checked || g.durum !== "bitti");
+  // Çalışanlar üstte, sonra sırada, sonra bekleyenler
+  const sira = {calisiyor: 0, durduruluyor: 0, hazirlaniyor: 1, sirada: 2, yarim: 3, hata: 4, yeni: 5, bitti: 6};
+  goster.sort((a, b) => sira[a.durum] - sira[b.durum]);
+  $("gelenListe").innerHTML = goster.map(gelenSatir).join("") || `<div class="bos">${gelenler.length ? "Bekleyen dosya yok." : "Henüz dosya yok.<br>Ses ve videoları Telegram botunuza gönderin."}</div>`;
+  const n = secili.size;
+  $("donusturBtn").textContent = n ? `Metne dönüştür (${n})` : "Metne dönüştür";
+  $("donusturBtn").disabled = !n || !ayar.anahtar;
+  $("silBtn").disabled = !n || !ayar.anahtar;
+  $("anahtarUyari").style.display = ayar.anahtar ? "none" : "block";
+  $("tumBtn").textContent = n && n === gelenler.filter(g => g.secilebilir).slice(0, 100).length ? "Seçimi kaldır" : "Tümünü seç";
+  clearInterval(saatSayaci);
+  saatSayaci = setInterval(() => document.querySelectorAll(".gecen").forEach(e => e.textContent = sureUzun(Date.now() / 1000 - +e.dataset.bas)), 1000);
+}
+function secDegis(id, acik) {
+  if (acik && secili.size >= 100) return toast("Tek seferde en fazla 100 dosya");
+  acik ? secili.add(id) : secili.delete(id); gelenCiz();
+}
+function tumunuSec() {
+  const s = gelenler.filter(g => g.secilebilir).slice(0, 100);
+  if (secili.size && secili.size === s.length) secili.clear(); else { secili = new Set(s.map(g => g.id)); }
+  gelenCiz();
+}
+async function donustur() {
+  const ids = [...secili]; if (!ids.length) return;
+  const model = $("modelSec").value, btn = $("donusturBtn");
+  if (!confirm(`${ids.length} dosya "${model}" modeliyle metne dönüştürülsün mü?\n(Yarıda kalmış olanlar başladıkları modelle devam eder.)`)) return;
+  btn.disabled = true; btn.innerHTML = '<span class="dondur"></span> Başlatılıyor…';
+  try {
+    await gh(`${depo()}/actions/workflows/metne-cevir.yml/dispatches`, {method: "POST", body: {ref: ayar.dal || "main", inputs: {secilen: ids.join(","), model}}});
+    localStorage.setItem("sm_model", model);
+    secili.clear(); toast(`${ids.length} dosya başlatıldı. Birkaç dakika içinde yüzdeler görünür.`, 4);
+    setTimeout(() => gelenYukle(), 8000);
+  } catch (e) { toast(e.message, 4); }
+  finally { gelenCiz(); }
+}
+async function durdur(id) {
+  const g = gelenler.find(x => x.id === id); if (!g || !g.il) return;
+  if (!confirm("Bu çeviri durdurulsun mu?\nO ana kadar çevrilen kısım kaydedilir, sonra kaldığı yerden devam ettirebilirsiniz.")) return;
+  try {
+    const {yorum, ...bilgi} = g.il; bilgi.dur = true;
+    await gh(`${depo()}/issues/comments/${yorum}`, {method: "PATCH", body: {body: `<!--sesmetin:${id}-->\n\`\`\`json\n${JSON.stringify(bilgi)}\n\`\`\``}});
+    toast("Durdurma isteği gönderildi; iş 3 dakika içinde kaydedip duracak.", 4);
+    g.il.dur = true; g.durum = "durduruluyor"; gelenCiz();
   } catch (e) { toast(e.message, 4); }
 }
-async function linkSil(no) {
-  const url = durumUrller[no]; if (!url) return;
-  if (!confirm("Bu link listeden silinsin mi?")) return;
+async function seciliSil() {
+  const ids = new Set(secili); if (!ids.size) return;
+  if (!confirm(`${ids.size} dosya listeden silinsin mi? (Telegram'daki asılları silinmez)`)) return;
   try {
-    const {sha, metin} = await linklerAl();
-    const yeni = metin.split(/\r?\n/).filter(s => { const t = s.trim().replace(/^(tr|uz)\s+/i, ""); return t !== url; }).join("\n");
-    await linklerYaz(yeni, sha, "Link silindi");
-    toast("Silindi"); durumYukle();
+    const urller = new Set(gelenler.filter(g => ids.has(g.id)).map(g => g.url));
+    const {sha, metin} = await gh(`${depo()}/contents/linkler.txt?ref=${encodeURIComponent(ayar.dal || "main")}`).then(v => ({sha: v.sha, metin: b64Coz(v.content)}));
+    const kalan = metin.split(/\r?\n/).filter(s => { const u = s.match(/(?:https?|tg):\/\/\S+/); return !(u && urller.has(u[0])); }).join("\n");
+    await linklerYaz(kalan, sha, `${ids.size} dosya listeden silindi`);
+    secili.clear(); toast("Silindi"); gelenYukle();
   } catch (e) { toast(e.message, 4); }
 }
 async function telegramAl() {
+  if (!ayar.anahtar) return toast("Bunun için Ayarlar'a anahtar girin");
   try {
     await gh(`${depo()}/actions/workflows/telegram.yml/dispatches`, {method: "POST", body: {ref: ayar.dal || "main"}});
-    toast("Bot kontrol ediliyor, yeni sesler 1-2 dakikada listede.", 3.5);
-    setTimeout(() => durumYukle(), 60000);
+    toast("Bot kontrol ediliyor, yeni dosyalar 1-2 dakikada listede.", 3.5);
+    setTimeout(() => gelenYukle(), 60000); setTimeout(() => gelenYukle(), 120000);
   } catch (e) { toast(e.message, 4); }
 }
 function disAc(url) { if (A && A.disAc) A.disAc(url); else window.open(url, "_blank"); }
@@ -632,7 +749,7 @@ window.addEventListener("popstate", () => { if ($("okuyucu").classList.contains(
 window.geri = function () {
   if ($("ayarlar").classList.contains("acik")) { ayarKapat(); return true; }
   if (okuyucuKapat()) return true;
-  if (!$("s-kutup").classList.contains("acik")) { sayfa("kutup"); return true; }
+  if (!$("s-gelen").classList.contains("acik")) { sayfa("gelen"); return true; }
   return false;
 };
 
@@ -653,7 +770,7 @@ async function ayarKaydet() {
     localStorage.setItem("sm_ayar", JSON.stringify(ayar));
     indeks = null; bellek.clear();
     ayarKapat(); toast("Bağlantı tamam ✓ " + d.full_name, 3);
-    sayfa("kutup");
+    sayfa("gelen");
   } catch (e) { ayar = eski; toast(e.message, 4); }
   finally { btn.disabled = false; btn.textContent = "Kaydet ve dene"; }
 }
@@ -664,7 +781,8 @@ window.paylasilanLink = function () {
 };
 
 /* ---------- Başlangıç ---------- */
-sayfa("kutup");
+$("modelSec").value = localStorage.getItem("sm_model") || "large-v3";
+sayfa("gelen");
 </script>
 </body>
 </html>

@@ -32,7 +32,7 @@ jobs:
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           TG_SAHIP: ${{ secrets.TG_SAHIP }}
         run: python3 scripts/telegram_al.py
-      - name: Kaydet ve çeviriyi başlat
+      - name: Kaydet
         if: steps.kontrol.outputs.var == '1'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -40,9 +40,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add linkler.txt telegram/durum.json
+          git add linkler.txt telegram/durum.json telegram/dosyalar.json
           git diff --cached --quiet && exit 0
           git commit -m "Telegram: ${YENI:-0} yeni ses"
           for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
-          # Bot'un yaptığı push başka iş başlatmaz; çeviriyi elle tetikle
-          if [ "${YENI:-0}" != "0" ]; then gh workflow run metne-cevir.yml --ref "${GITHUB_REF_NAME}"; fi
+          # Çeviri otomatik başlamaz: uygulamadan seçilip başlatılır

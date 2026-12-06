@@ -32,7 +32,7 @@ YARDIM = (
     "• /ara sabır — bütün metinlerde arar, dakika:saniye ile gösterir\n"
     "• /liste — hocalar ve kayıt sayıları\n\n"
     "Bot mesajlara birkaç dakikada bir bakar; cevap biraz gecikebilir.\n"
-    "Çeviri bitince metin uygulamada görünür, buraya da kısa bildirim gelir."
+    "Gönderdikleriniz uygulamada «Gelenler»de görünür; çevirmek istediklerinizi oradan seçersiniz."
 )
 METINLER = KOK / "metinler"
 
@@ -146,8 +146,10 @@ def medya(m):
             ad = d.get("file_name", "")
         ad = re.sub(r"\.(mp3|m4a|ogg|oga|opus|wav|aac|mp4|mkv|webm|flac|amr)$", "", ad or "", flags=re.I)
         aciklama = (m.get("caption") or "").strip().split("\n")[0]
-        return tur, temiz(aciklama or ad)
-    return None, None
+        bilgi = {"tur": "video" if tur in ("video", "video_note") or str(d.get("mime_type", "")).startswith("video/") else "ses",
+                 "sure": d.get("duration"), "boyut": d.get("file_size"), "tarih": m.get("date")}
+        return tur, temiz(aciklama or ad), bilgi
+    return None, None, None
 
 
 def kaynak_adi(m):
@@ -169,6 +171,8 @@ def main():
     offset = durum.get("offset", 0)
     kisiler = durum.setdefault("kisiler", {})  # chat_id -> {hoca, dil}
 
+    DOSYALAR = KOK / "telegram" / "dosyalar.json"  # tür, süre, boyut (uygulama gösterir)
+    dosyalar = json.loads(DOSYALAR.read_text(encoding="utf-8")) if DOSYALAR.exists() else {}
     guncellemeler = api("getUpdates", offset=offset, timeout=0, allowed_updates='["message"]')
     yeni = {}  # chat_id -> [(hoca, satır)]
     for g in guncellemeler:
@@ -209,12 +213,13 @@ def main():
                     yaz(chat, "Anlamadım. /start yazın.")
             continue
 
-        tur, baslik = medya(m)
+        tur, baslik, bilgi = medya(m)
         if not tur:
             continue
         hoca = ayar["hoca"] or temiz(kaynak_adi(m), 60) or "Telegram"
         url = f"tg://{chat}/{m['message_id']}"
         yeni.setdefault(chat, []).append((hoca, ayar["dil"], baslik, url))
+        dosyalar[url] = bilgi
 
     toplam = 0
     if yeni:
@@ -231,12 +236,13 @@ def main():
                 ek.append((f"{dil} " if dil in ("tr", "uz") else "") + (f"{baslik} | " if baslik else "") + url)
                 toplam += 1
             hocalar = sorted({h for h, *_ in liste})
-            yaz(chat, f"✅ {len(liste)} ses sıraya alındı ({', '.join(hocalar)}).\nÇeviri bitince metinler uygulamada görünecek.")
+            yaz(chat, f"✅ {len(liste)} dosya alındı ({', '.join(hocalar)}).\n📱 Uygulamada «Gelenler» bölümünde görünür; çevirmek istediklerinizi oradan seçin.")
         if ek:
             LINKLER.write_text(mevcut.rstrip("\n") + "\n" + "\n".join(ek) + "\n", encoding="utf-8")
 
     durum["offset"] = offset
     DURUM.write_text(json.dumps(durum, ensure_ascii=False, indent=1), encoding="utf-8")
+    DOSYALAR.write_text(json.dumps(dosyalar, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{len(guncellemeler)} güncelleme, {toplam} yeni ses eklendi.")
     cikis = os.environ.get("GITHUB_OUTPUT")
     if cikis:

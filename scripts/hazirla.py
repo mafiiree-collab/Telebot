@@ -8,7 +8,7 @@ from pathlib import Path
 KOK = Path(__file__).resolve().parent.parent
 LINKLER = KOK / "linkler.txt"
 METINLER = KOK / "metinler"
-EN_FAZLA = 200  # tek seferde en fazla bu kadar ses
+EN_FAZLA = 250  # GitHub tek seferde en fazla 256 iş kabul eder
 
 
 def temiz_ad(ad: str) -> str:
@@ -55,17 +55,33 @@ def hatalilar():
     return set(f.read_text(encoding="utf-8").split()) if f.exists() else set()
 
 
+def yarim_bilgisi(i: str):
+    f = KOK / "yarim" / f"{i}.json"
+    try:
+        return json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
+    except Exception:
+        return None
+
+
 def main():
-    gorulen, liste = hatalilar(), []
+    """SECILEN='hepsi' → bekleyen hepsi (hatalılar hariç); 'id1,id2' → sadece onlar (hatalı olsa da)."""
+    secilen = (os.environ.get("SECILEN") or "hepsi").strip()
+    acik = None if secilen.lower() in ("", "hepsi") else {x.strip() for x in secilen.split(",") if x.strip()}
+    gorulen = set() if acik else hatalilar()
+    liste = []
     for is_ in oku():
-        if is_["id"] in gorulen or bitmis_mi(is_["id"]):
+        i = is_["id"]
+        if i in gorulen or (acik is not None and i not in acik) or bitmis_mi(i):
             continue
-        gorulen.add(is_["id"])
+        gorulen.add(i)
+        y = yarim_bilgisi(i)
+        is_["model"] = (y or {}).get("model", "")  # yarım kalan, başladığı modelle devam eder
+        is_["devam"] = bool(y)
         liste.append(is_)
     liste = liste[:EN_FAZLA]
     print(f"Çevrilecek ses sayısı: {len(liste)}")
     for x in liste:
-        print(f"  [{x['dil']}] {x['hoca']}: {x['url']}")
+        print(f"  [{x['dil']}] {x['hoca']}: {x['url']}" + ("  (kaldığı yerden devam)" if x["devam"] else ""))
     cikis = os.environ.get("GITHUB_OUTPUT")
     if cikis:
         with open(cikis, "a", encoding="utf-8") as f:

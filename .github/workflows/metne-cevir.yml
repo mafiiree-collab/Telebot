@@ -1,22 +1,23 @@
 name: Sesleri Metne Çevir
 
+# Uygulamadan (ya da Actions → Run workflow) başlatılır; otomatik başlamaz.
 on:
   workflow_dispatch:
     inputs:
+      secilen:
+        description: "Çevrilecekler: 'hepsi' ya da virgülle ayrılmış kimlikler"
+        default: "hepsi"
+        type: string
       model:
-        description: "Model: large-v3 = en doğru (varsayılan), turbo = daha hızlı, medium/small = hızlı ama hatalı"
+        description: "Model: large-v3 = en doğru, large-v3-turbo = daha hızlı"
         type: choice
-        options: [large-v3, large-v3-turbo, medium, small]
+        options: [large-v3, large-v3-turbo, large-v2, medium, small]
         default: large-v3
-  push:
-    paths: ["linkler.txt"]
 
 permissions:
   contents: write
-
-concurrency:
-  group: metne-cevir
-  cancel-in-progress: false
+  issues: write
+  actions: write
 
 jobs:
   hazirla:
@@ -24,16 +25,30 @@ jobs:
     outputs:
       liste: ${{ steps.h.outputs.liste }}
       sayi: ${{ steps.h.outputs.sayi }}
+      issue: ${{ steps.i.outputs.issue }}
     steps:
       - uses: actions/checkout@v4
       - id: h
+        env:
+          SECILEN: ${{ inputs.secilen }}
         run: python3 scripts/hazirla.py
+      - name: İlerleme panosu (uygulama yüzdeleri buradan okur)
+        id: i
+        if: steps.h.outputs.sayi != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create ilerleme --color 0F7A5C --description "Ses Metin canlı ilerleme" --force >/dev/null
+          n=$(gh issue list --label ilerleme --state open --json number --jq '.[0].number')
+          [ -n "$n" ] || n=$(gh issue create --title "Ses Metin – canlı ilerleme" --label ilerleme \
+               --body "Bu sayfayı uygulama kullanır: çalışan her çeviri burada yüzdesini günceller. Kapatmayın." | grep -o '[0-9]*$')
+          echo "issue=$n" >> "$GITHUB_OUTPUT"
 
   cevir:
     needs: hazirla
     if: needs.hazirla.outputs.sayi != '0'
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 355   # GitHub sınırı 360 dk; iş 4 sa 50 dk'da kendisi durup kaydeder
     strategy:
       fail-fast: false
       max-parallel: 20
@@ -43,6 +58,8 @@ jobs:
     env:
       MODEL: ${{ inputs.model || 'large-v3' }}
     steps:
+      - name: Başlangıç saatini kaydet
+        run: echo "BASLANGIC=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
@@ -52,7 +69,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/huggingface
-          key: whisper-${{ env.MODEL }}
+          key: whisper-${{ matrix.model || env.MODEL }}
       - name: Kur'an metnini önbellekten al
         uses: actions/cache@v4
         with:
@@ -65,17 +82,22 @@ jobs:
           DIL: ${{ matrix.dil }}
           HOCA: ${{ matrix.hoca }}
           BASLIK: ${{ matrix.baslik }}
+          ID: ${{ matrix.id }}
+          SECILI_MODEL: ${{ matrix.model || env.MODEL }}
+          ILERLEME_ISSUE: ${{ needs.hazirla.outputs.issue }}
+          GH_TOKEN: ${{ github.token }}
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           TG_API_ID: ${{ secrets.TG_API_ID }}
           TG_API_HASH: ${{ secrets.TG_API_HASH }}
-          ID: ${{ matrix.id }}
-        run: python scripts/cevir.py --url "$URL" --dil "$DIL" --hoca "$HOCA" --baslik "$BASLIK" --id "$ID" --model "$MODEL" --cikti cikti
+        run: python scripts/cevir.py --url "$URL" --dil "$DIL" --hoca "$HOCA" --baslik "$BASLIK" --id "$ID" --model "$SECILI_MODEL" --cikti cikti
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: metin-${{ matrix.id }}
           path: |
             cikti/
             ses/
+            yarim/
           if-no-files-found: ignore
           retention-days: 3
 
@@ -98,23 +120,38 @@ jobs:
           ls gelen/ses/*.m4a >/dev/null 2>&1 || { echo "Ses yok"; exit 0; }
           gh release view sesler >/dev/null 2>&1 || gh release create sesler -t "Sesler" -n "Uygulamada dinlemek için sıkıştırılmış ses kopyaları"
           gh release upload sesler gelen/ses/*.m4a --clobber
-      - name: Metinleri depoya kaydet
+      - name: Metinleri ve yarım kalanları kaydet
+        id: kaydet
         env:
           LISTE: ${{ needs.hazirla.outputs.liste }}
         run: |
-          mkdir -p metinler
+          mkdir -p metinler yarim
           if [ -d gelen/cikti ]; then cp -r gelen/cikti/. metinler/; fi
+          if [ -d gelen/yarim ]; then cp -r gelen/yarim/. yarim/; fi
           python3 scripts/indeks.py
           python3 scripts/hatalar.py
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add metinler hatalar.txt
+          git add -A metinler yarim hatalar.txt
           git diff --cached --quiet && { echo "Değişiklik yok"; exit 0; }
-          git commit -m "Yeni metinler eklendi"
+          git commit -m "Çeviri sonuçları"
           for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
-      - name: Metinleri Telegram'a gönder
+      - name: Süre sınırında durdurulanları kaldığı yerden devam ettir
+        if: steps.kaydet.outputs.devam != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEVAM: ${{ steps.kaydet.outputs.devam }}
+        run: gh workflow run metne-cevir.yml --ref "${GITHUB_REF_NAME}" -f secilen="$DEVAM"
+      - name: Telegram'a bildir
         if: always()
         env:
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           LISTE: ${{ needs.hazirla.outputs.liste }}
-        run: '[ -n "$TG_BOT_TOKEN" ] && python3 scripts/telegram_gonder.py gelen/cikti || true' 
+        run: '[ -n "$TG_BOT_TOKEN" ] && python3 scripts/telegram_gonder.py gelen/cikti || true'
+      - name: İlerleme panosunu temizle
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ needs.hazirla.outputs.issue }}
+          LISTE: ${{ needs.hazirla.outputs.liste }}
+        run: python3 scripts/ilerleme.py temizle || true

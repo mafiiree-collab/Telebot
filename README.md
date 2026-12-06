@@ -21,8 +21,14 @@ Hocaların ses kayıtlarını (Türkçe / Özbekçe) metne çevirir.
 - `/ara sabır` → bütün metinlerde arar, dakika:saniye ile
 - `/liste` → hocalar ve kayıt sayıları
 
-Bot mesajlara 5 dakikada bir bakar (GitHub bazen geciktirebilir).
-Çevrilemeyen sesler bota ❌ ile bildirilir; tekrar denemek için sesi yeniden iletin.
+Bot mesajlara 5 dakikada bir bakar (GitHub bazen geciktirebilir). Gelen dosyalar **otomatik çevrilmez**:
+uygulamada **Gelenler** ekranında görünür; istediklerinizi (tek tek ya da tümünü, en fazla 100) seçip modeli belirleyerek **Metne dönüştür**'e basarsınız.
+
+## 6 saat kuralı ve canlı ilerleme
+- Aynı anda 20 dosya çevrilir; her işin yüzdesi, aşaması ve süresi uygulamada canlı görünür (issue "Ses Metin – canlı ilerleme" üzerinden).
+- GitHub bir işi en fazla 6 saat çalıştırır. İş **4 sa 50 dk**'da çeviriyi kendisi durdurur, o ana kadarkini `yarim/` klasörüne kaydeder ve **kaldığı yerden otomatik devam eder** (aynı modelle). 4,5 saati geçen işler uygulamada kırmızı görünür.
+- **Durdur ve kaydet:** uygulamadan istediğiniz işi durdurabilirsiniz; o ana kadarki kısım kaydedilir, sonra seçip devam ettirirsiniz.
+- Çevrilemeyenler "Hata" olarak görünür; seçip yeniden deneyebilirsiniz.
 
 ## Doğruluk
 - Varsayılan model **large-v3** (en doğru, yavaş): 1 saatlik ses yaklaşık 1–2,5 saat sürer. 2,5 saatten uzun seslerde GitHub'ın 6 saat sınırı yüzünden otomatik olarak large-v3-turbo kullanılır.
@@ -32,9 +38,9 @@ Bot mesajlara 5 dakikada bir bakar (GitHub bazen geciktirebilir).
 - Kur'an metni: api.alquran.cloud (Tanzil).
 
 ## Android uygulaması (okuyucu)
-- Kütüphane (hoca hoca, yeni gelen metinler rozetli), Ara (dakika:saniye ile), Durum (sıradaki sesler)
+- Gelenler (Telegram'dan gelen dosyalar, seçip çevirme, canlı yüzde, durdurma), Kütüphane (hoca hoca, yeni metinler rozetli), Ara (dakika:saniye ile)
 - Okuyucu: ayetler harekeli, sağdan sola, sure:ayet ve mealiyle ayrı kutuda; dinlerken okunan cümle vurgulanır
-- Public depoda anahtar gerekmez (Ayarlar: kullanıcı adı + depo adı)
+- Okumak için anahtar gerekmez; çeviri başlatmak/durdurmak için Ayarlar'a GitHub anahtarı (classic token: repo + workflow) girilir
 - Derleme sadece elle: Actions → **APK Derle** → Run workflow; APK, Releases → **apk** altına konur
 
 ## Dosyalar
