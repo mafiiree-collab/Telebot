@@ -128,7 +128,27 @@ mark{background:var(--vurgu);color:inherit;border-radius:3px;padding:0 1px}
 .kars.ayni .satirB{display:none}
 .suphe{background:#fff1b8;border-bottom:2px dotted var(--uyari);border-radius:2px}
 @media (prefers-color-scheme:dark){.suphe{background:#5a4d10}.kars ins{background:#1f4a35}.kars del{background:#4a1f1b}}
+.model-btn{display:flex;align-items:center;gap:6px;max-width:52%;padding:7px 10px 7px 12px;border:1px solid var(--cizgi);border-radius:20px;background:var(--kart);font-size:13px;font-weight:600;color:var(--ana);cursor:pointer}
+.model-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.model-btn svg{width:16px;height:16px;flex:none}
+.model-btn.genis{max-width:none;width:100%;justify-content:space-between;padding:12px 14px;border-radius:12px;font-size:15px}
+.tutamak{width:40px;height:4px;border-radius:4px;background:var(--cizgi);margin:-6px auto 12px}
+.mgrup{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--soluk);margin:14px 2px 6px}
+.msec{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:12px;margin-bottom:8px;border:1.5px solid var(--cizgi);border-radius:14px;background:var(--bg);cursor:pointer;color:var(--yazi)}
+.msec.secili{border-color:var(--ana);background:var(--ana2)}
+.msec .nokta{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--cizgi);display:grid;place-items:center;margin-top:1px}
+.msec.secili .nokta{border-color:var(--ana);background:var(--ana)}
+.msec.secili .nokta::after{content:"";width:8px;height:8px;border-radius:50%;background:#fff}
+.msec .ad{font-weight:650;font-size:15px}
+.msec .acik{font-size:12.5px;color:var(--soluk);line-height:1.45;margin-top:2px}
+.etiketler{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.etiket{font-size:11px;font-weight:700;padding:2px 7px;border-radius:20px;background:var(--kart);border:1px solid var(--cizgi);color:var(--soluk)}
+.etiket.yesil{background:#e3f3ed;border-color:#bfe3d4;color:#0f7a5c}
+.etiket.sari{background:#fdf1d8;border-color:#f1d9a6;color:#8a5a0c}
+.etiket.mavi{background:#e6effd;border-color:#c7d8f7;color:#2a5bb5}
+@media (prefers-color-scheme:dark){.etiket.yesil{background:#1c3a30;border-color:#2b5a49;color:#7fd9b5}.etiket.sari{background:#3d3110;border-color:#5c4a17;color:#f0c46a}.etiket.mavi{background:#1b2a44;border-color:#2c4268;color:#9fbff5}}
 /* Ayarlar */
+#modelPanel{z-index:40}
 .alt-panel{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.45);display:none;align-items:flex-end}
 .alt-panel.acik{display:flex}
 .alt-panel .panel{background:var(--kart);width:100%;max-height:92%;overflow-y:auto;border-radius:18px 18px 0 0;padding:18px 16px 28px}
@@ -151,7 +171,8 @@ mark{background:var(--vurgu);color:inherit;border-radius:3px;padding:0 1px}
   <section class="sayfa acik" id="s-gelen">
     <div class="gelen-ust">
       <div id="gelenOzet" class="kucuk-yazi">Yükleniyor…</div>
-      <select id="modelSec" title="Model" onchange="modelBilgi()">
+      <button class="model-btn" id="modelSecBtn" onclick="modelSecAc('modelSec')"><span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg></button>
+      <select id="modelSec" title="Model" hidden onchange="modelBilgi()">
         <optgroup label="Genel">
           <option value="large-v3">Whisper large-v3 · en güvenli</option>
           <option value="oto">Otomatik · dile göre en iyi</option>
@@ -295,13 +316,24 @@ mark{background:var(--vurgu);color:inherit;border-radius:3px;padding:0 1px}
   </div>
 </div>
 
+<!-- MODEL SEÇME PANELİ -->
+<div id="modelPanel" class="alt-panel" onclick="if(event.target===this)modelSecKapat()">
+  <div class="panel">
+    <div class="tutamak"></div>
+    <h2 style="margin:0 0 2px">Model seç</h2>
+    <div class="kucuk-yazi" style="margin-bottom:8px">Sesi metne çevirecek yapay zekâ</div>
+    <div id="modelListe"></div>
+  </div>
+</div>
+
 <!-- BAŞKA MODELLE ÇEVİR PANELİ -->
 <div id="surumPanel" class="alt-panel" onclick="if(event.target===this)$('surumPanel').classList.remove('acik')">
   <div class="panel">
     <h2 style="margin:0 0 4px">Başka modelle çevir</h2>
     <div class="kucuk-yazi" id="surumAlt"></div>
     <label for="surumModel">Model</label>
-    <select id="surumModel"></select>
+    <button class="model-btn genis" id="surumModelBtn" onclick="modelSecAc('surumModel')"><span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg></button>
+    <select id="surumModel" hidden></select>
     <div class="kucuk-yazi" style="margin-top:8px">Eski metin silinmez; yeni metin aynı kaydın ayrı bir sürümü olur. Sonra okuyucuda karşılaştırıp birleştirebilirsiniz.</div>
     <div class="satir" style="margin-top:14px">
       <button class="btn ikinci" style="flex:1" onclick="$('surumPanel').classList.remove('acik')">Vazgeç</button>
@@ -604,7 +636,45 @@ const MODEL_BILGI = {
   "large-v3-turbo": "Whisper turbo: large-v3'ten 3-4 kat hızlı, biraz daha hatalı.",
   "large-v2": "Whisper large-v2: önceki büyük model.", "medium": "Whisper medium: hızlı ama daha çok hata.", "small": "Whisper small: en hızlı, en çok hata."
 };
-function modelBilgi() { localStorage.setItem("sm_model", $("modelSec").value); toast(MODEL_BILGI[$("modelSec").value] || "", 5); }
+function modelBilgi() { localStorage.setItem("sm_model", $("modelSec").value); modelBtnYaz(); }
+const MODELLER = [
+  {g: "Genel", v: "large-v3", ad: "Whisper large-v3", a: "Türkçe ve Özbekçe için genel model. Ayetleri en iyi bu tanır.", e: [["Önerilen", "yesil"], ["TR"], ["UZ"]]},
+  {g: "Genel", v: "oto", ad: "Otomatik", a: "Türkçe sese BuzzASR Türkçe, Özbekçe sese BuzzASR Özbekçe kendiliğinden seçilir.", e: [["Dile göre", "mavi"]]},
+  {g: "Dile özel", v: "buzz-tr", ad: "BuzzASR Türkçe", a: "large-v3'ün Türkçeye özel eğitilmiş hali. İlk kullanımda +10-15 dk hazırlık.", e: [["TR"], ["Yeni", "mavi"]]},
+  {g: "Dile özel", v: "buzz-uz", ad: "BuzzASR Özbekçe", a: "large-v3'ün Özbekçeye özel eğitilmiş hali. İlk kullanımda +10-15 dk hazırlık.", e: [["UZ"], ["Yeni", "mavi"]]},
+  {g: "Dile özel", v: "large-v3-tr", ad: "Whisper large-v3 TR", a: "~272 saat Türkçe sesle eğitilmiş. Sadece Türkçe.", e: [["TR"]]},
+  {g: "Meta Omnilingual", v: "omni-llm-1b", ad: "Omnilingual LLM 1B", a: "Whisper'dan farklı bir sistem. Saniyeler cümle değil parça (≤30 sn) düzeyinde; Birleştir'de kullanılamaz.", e: [["Deneysel", "sari"]]},
+  {g: "Meta Omnilingual", v: "omni-ctc-1b", ad: "Omnilingual CTC 1B", a: "Hızlı ama noktalama ve büyük harf olmayabilir; saniyeler parça düzeyinde.", e: [["Deneysel", "sari"], ["Hızlı"]]},
+  {g: "Hızlı", v: "large-v3-turbo", ad: "Whisper turbo", a: "large-v3'ten 3-4 kat hızlı, biraz daha hatalı.", e: [["Hızlı"]]},
+  {g: "Hızlı", v: "large-v2", ad: "Whisper large-v2", a: "Önceki büyük model.", e: []},
+  {g: "Hızlı", v: "medium", ad: "Whisper medium", a: "Hızlı ama daha çok hata.", e: [["Hızlı"]]},
+  {g: "Hızlı", v: "small", ad: "Whisper small", a: "En hızlı, en çok hata.", e: [["Çok hızlı"]]},
+];
+let modelHedef = "modelSec";
+function modelBtnYaz() {
+  for (const [sel, btn] of [["modelSec", "modelSecBtn"], ["surumModel", "surumModelBtn"]]) {
+    const m = MODELLER.find(x => x.v === $(sel).value); if (m && $(btn)) $(btn).querySelector("span").textContent = m.ad;
+  }
+}
+function modelSecAc(hedef) {
+  modelHedef = hedef;
+  const secenek = new Set([...$(hedef).options].map(o => o.value)), secili = $(hedef).value;
+  let html = "", grup = "";
+  for (const m of MODELLER.filter(x => secenek.has(x.v))) {
+    if (m.g !== grup) { grup = m.g; html += `<div class="mgrup">${kacis(grup)}</div>`; }
+    html += `<button class="msec ${m.v === secili ? "secili" : ""}" onclick="modelSecildi('${m.v}')"><span class="nokta"></span>
+      <span style="flex:1;min-width:0"><div class="ad">${kacis(m.ad)}</div><div class="acik">${kacis(m.a)}</div>
+      ${m.e.length ? `<div class="etiketler">${m.e.map(([t, c]) => `<span class="etiket ${c || ""}">${kacis(t)}</span>`).join("")}</div>` : ""}</span></button>`;
+  }
+  $("modelListe").innerHTML = html;
+  $("modelPanel").classList.add("acik");
+}
+function modelSecildi(v) {
+  $(modelHedef).value = v;
+  if (modelHedef === "modelSec") modelBilgi(); else modelBtnYaz();
+  setTimeout(modelSecKapat, 120);
+}
+function modelSecKapat() { $("modelPanel").classList.remove("acik"); }
 function gelenSatir(g) {
   const ikon = g.tur === "video" ? "🎬" : "🎵";
   const meta = [g.sure ? sure(g.sure) : "", boyutYaz(g.boyut), DIL_AD[g.dil], g.hoca].filter(Boolean).join(" · ");
@@ -906,6 +976,8 @@ function surumPanelAc(ids) {
   surumIds = ids;
   $("surumModel").innerHTML = $("modelSec").innerHTML.replace(/<option value="oto"[^<]*<\/option>/, "");
   $("surumModel").value = localStorage.getItem("sm_surumModel") || "buzz-tr";
+  if (!$("surumModel").value) $("surumModel").value = "buzz-tr";
+  modelBtnYaz();
   $("surumAlt").textContent = ids.length === 1 ? (indeks.find(x => x.id === ids[0]) || {}).baslik || "" : `${ids.length} metin`;
   $("surumPanel").classList.add("acik");
 }
@@ -1161,6 +1233,7 @@ function okuyucuKapat(gecmisten) {
 window.addEventListener("popstate", () => { if ($("okuyucu").classList.contains("acik")) okuyucuKapat(true); else ayarKapat(); });
 /* Android geri tuşu: true dönerse uygulama kapanmaz */
 window.geri = function () {
+  if ($("modelPanel").classList.contains("acik")) { modelSecKapat(); return true; }
   if ($("ayarlar").classList.contains("acik")) { ayarKapat(); return true; }
   if ($("ekle").classList.contains("acik")) { ekleKapat(); return true; }
   if ($("aktar").classList.contains("acik")) { $("aktar").classList.remove("acik"); return true; }
@@ -1339,6 +1412,8 @@ window.paylasilanLink = async function (metin) {
 
 /* ---------- Başlangıç ---------- */
 $("modelSec").value = localStorage.getItem("sm_model") || "large-v3";
+if (!$("modelSec").value) $("modelSec").value = "large-v3";
+modelBtnYaz();
 sayfa("gelen");
 </script>
 </body>
