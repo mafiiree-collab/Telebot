@@ -65,6 +65,10 @@ def telegram_indir(url: str, klasor: Path, kanca=None, kanal=None):
     token = os.environ.get("TG_BOT_TOKEN")
     if not (api_id and api_hash and token):
         raise SystemExit("Telegram sesi için TG_BOT_TOKEN, TG_API_ID, TG_API_HASH gerekli (depo Secrets)")
+    api_id = api_id.strip()
+    if not api_id.isdigit():
+        raise SystemExit("TG_API_ID sadece rakamlardan oluşmalı (my.telegram.org'daki App api_id). "
+                         "Girilen değer sayı değil; api_hash ile karışmış olabilir.")
 
     async def calis():
         istemci = TelegramClient(StringSession(), int(api_id), api_hash, flood_sleep_threshold=600)
@@ -533,6 +537,11 @@ def hata_kaydet(e):
     kimlik = arg.get("--id", "bilinmeyen") + (f"~{arg['--surum']}" if arg.get("--surum") else "")
     Path("hata").mkdir(exist_ok=True)
     mesaj = str(e) or type(e).__name__
+    # Hata kaydı herkese açık depoya yazılır: gizli anahtarlar asla görünmesin
+    for ad in ("TG_BOT_TOKEN", "TG_API_ID", "TG_API_HASH", "TG_SAHIP", "GH_TOKEN", "GITHUB_TOKEN"):
+        d = (os.environ.get(ad) or "").strip()
+        if len(d) >= 4:
+            mesaj = mesaj.replace(d, f"<{ad} gizlendi>")
     Path("hata", f"{kimlik}.json").write_text(json.dumps({
         "id": arg.get("--id"), "surum": arg.get("--surum", ""), "mesaj": mesaj[:800], "tur": type(e).__name__,
         "tarih": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")}, ensure_ascii=False), encoding="utf-8")
