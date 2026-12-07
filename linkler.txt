@@ -13,3 +13,6 @@ hoca: Örnek Hoca
 # https://ornek.com/sohbet2.mp3
 
 hoca: Abdulloh domla
+
+hoca: Telegram
+1 Муқаддима | tg://1879355078/7
