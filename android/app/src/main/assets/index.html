@@ -273,6 +273,7 @@ html[data-tema=koyu] .bolum.genel .ikon-k{background:#3d3110;color:#f0c46a}
         <button class="ray-btn ana" onclick="ekleAc()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>Ekle</span></button>
         <button class="ray-btn donustur" id="donusturBtn" onclick="donustur()" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M4 12h7M4 17h5"/><path d="M15 13l3 3 4-6"/></svg><span>Çevir</span><b id="donusturSayi"></b></button>
         <button class="ray-btn" id="tumBtn" onclick="tumunuSec()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12l3 3 5-6"/></svg><span id="tumYazi">Tümü</span></button>
+        <button class="ray-btn" id="dilBtn" onclick="dilSec([...secili])" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span>Dil</span></button>
         <button class="ray-btn" id="silBtn" onclick="seciliSil()" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span>Sil</span></button>
         <div class="ray-ayrac"></div>
         <button class="ray-btn" onclick="telegramAl()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4L3 11l6 2 2 6 3-4 5 4z"/></svg><span>Bot</span></button>
@@ -761,7 +762,7 @@ let gelenler = [], secili = new Set(), gelenMesgul = false, saatSayaci = null;
 const KIRMIZI = 4.5 * 3600, SINIR = 290 * 60, SON = 335 * 60; // 4,5 saatte kırmızı; 4 sa 50 dk'da çeviri durup kaydedilir; en geç 5 sa 35 dk'da iş biter
 const ASAMA = {"başlıyor": "Başlıyor", "indiriliyor": "Ses indiriliyor", "model yükleniyor": "Model yükleniyor", "dil bulunuyor": "Dil bulunuyor",
   "ses temizleniyor": "Ses temizleniyor", "çevriliyor": "Metne çevriliyor", "ayetler aranıyor": "Ayet araması başlıyor",
-  "hızlı ayet taraması": "Hızlı ayet taraması (küçük model)", "büyük model kontrol ediyor": "Büyük model kontrol ediyor",
+  "hızlı ayet taraması": "Hızlı ayet taraması", "büyük model kontrol ediyor": "Büyük model kontrol ediyor",
   "ayetler eşleştiriliyor": "Ayetler Kur'an'la eşleştiriliyor", "kaydediliyor": "Kaydediliyor", "yarıda kaydedildi": "Yarıda kaydedildi",
   "parça bitti": "Parça bitti", "parça hatalı": "Parça hatalı"};
 function asamaYaz(il) { return (ASAMA[il.asama] || (/^ses temizleniyor/.test(il.asama) ? "Ses temizleniyor" : il.asama)) + (il.ayrinti ? " · " + il.ayrinti : ""); }
@@ -1029,6 +1030,8 @@ async function gelenDetay(id) {
   if (g.secilebilir) islemler.push({v: "sec", ad: secili.has(id) ? "☐ Seçimi kaldır" : "☑ Seç (çevirmek için)"});
   if (g.secilebilir && ayar.anahtar) islemler.push({v: "cevir", ad: "▶ Şimdi çevir", alt: `Model: ${(MODELLER.find(m => m.v === $("modelSec").value) || {}).ad || ""}`});
   if (g.durum === "calisiyor" && ayar.anahtar) islemler.push({v: "dur", ad: "⏸ Durdur ve kaydet"});
+  if (ayar.anahtar && !["calisiyor", "durduruluyor", "hazirlaniyor", "sirada"].includes(g.durum))
+    islemler.push({v: "dil", ad: `🌐 Dil: ${g.dil === "oto" ? "Otomatik" : DIL_AD[g.dil]}`, alt: "Karışırsa buradan Türkçe ya da Özbekçe seçin; çeviri o dille yapılır."});
   if (g.secilebilir && ayar.anahtar) islemler.push({v: "sil", ad: "🗑 Listeden sil"});
   islemler.push({v: "bilgi", ad: "ℹ️ Bilgiler", alt: bilgi});
   const v = await secimAc(ad, islemler, null);
@@ -1037,6 +1040,7 @@ async function gelenDetay(id) {
   if (v === "cevir") { secili = new Set([id]); gelenCiz(); donustur(); }
   if (v === "dur") durdur(id);
   if (v === "sil") { secili = new Set([id]); seciliSil(); }
+  if (v === "dil") dilSec([id]);
 }
 function gelenCiz() {
   const goster = gelenler.filter(g => $("bitenGoster").checked || g.durum !== "bitti");
@@ -1048,6 +1052,7 @@ function gelenCiz() {
   $("donusturSayi").textContent = n || "";
   $("donusturBtn").disabled = !n || !ayar.anahtar;
   $("silBtn").disabled = !n || !ayar.anahtar;
+  $("dilBtn").disabled = !n || !ayar.anahtar;
   $("anahtarUyari").style.display = ayar.anahtar ? "none" : "block";
   $("tumYazi").textContent = n && n === gelenler.filter(g => g.secilebilir).slice(0, 100).length ? "Kaldır" : "Tümü";
   $("bitenBtn").classList.toggle("acik", $("bitenGoster").checked);
@@ -1089,6 +1094,34 @@ async function durdur(id) {
     }
     toast("Durdurma isteği gönderildi; iş 3 dakika içinde kaydedip duracak.", 4);
     g.il.dur = true; g.durum = "durduruluyor"; gelenCiz();
+  } catch (e) { toast(e.message, 4); }
+}
+/* Sesin dilini elle belirle: linkler.txt satırının başına tr / uz yazılır (oto: kaldırılır) */
+async function dilSec(ids) {
+  if (!ids.length) return;
+  const l = gelenler.filter(g => ids.includes(g.id));
+  const simdiki = l.every(g => g.dil === l[0].dil) ? l[0].dil : null;
+  const dil = await secimAc(ids.length > 1 ? `${ids.length} ses hangi dilde?` : "Bu ses hangi dilde?", [
+    {v: "uz", ad: "🇺🇿 Özbekçe", alt: "Otomatik modelde BuzzASR Özbekçe seçilir (Latin harf)"},
+    {v: "tr", ad: "🇹🇷 Türkçe", alt: "Otomatik modelde BuzzASR Türkçe seçilir"},
+    {v: "oto", ad: "🔎 Otomatik bulunsun", alt: "Sesten ve başlıktan tahmin edilir"}], simdiki);
+  if (!dil) return;
+  try {
+    for (let deneme = 0; deneme < 3; deneme++) {
+      const v = await gh(`${depo()}/contents/linkler.txt?ref=${encodeURIComponent(ayar.dal || "main")}`);
+      const urller = new Set(l.map(g => g.url));
+      const yeni = b64Coz(v.content).split(/\r?\n/).map(sat => {
+        const u = sat.match(/(?:https?|tg):\/\/\S+/i);
+        if (!u || !urller.has(u[0]) || /^\s*#/.test(sat)) return sat;
+        const govde = sat.trim().replace(/^(tr|uz)\s+/i, "");
+        return dil === "oto" ? govde : `${dil} ${govde}`;
+      }).join("\n");
+      try { await linklerYaz(yeni, v.sha, `Dil: ${l.length} ses → ${dil}`); break; }
+      catch (e) { if (!(e.kod === 409 || e.kod === 422) || deneme === 2) throw e; }
+    }
+    l.forEach(g => g.dil = dil); gelenCiz();
+    toast(`Dil: ${dil === "oto" ? "Otomatik" : DIL_AD[dil]} (${l.length} ses)`);
+    setTimeout(() => gelenYukle(), 1500);
   } catch (e) { toast(e.message, 4); }
 }
 async function seciliSil() {
