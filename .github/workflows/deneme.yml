@@ -1,0 +1,73 @@
+name: Deneme (geçici)
+on: workflow_dispatch
+jobs:
+  anlam:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          pip install -q onnxruntime tokenizers numpy
+          mkdir -p e5 && cd e5
+          curl -sSfL -o model.onnx https://huggingface.co/Xenova/multilingual-e5-small/resolve/main/onnx/model_quantized.onnx
+          curl -sSfL -o tokenizer.json https://huggingface.co/Xenova/multilingual-e5-small/resolve/main/tokenizer.json
+          ls -la
+          python3 - <<'PY'
+          import onnxruntime as ort, numpy as np
+          from tokenizers import Tokenizer
+          t=Tokenizer.from_file("tokenizer.json"); t.enable_truncation(512); t.enable_padding()
+          s=ort.InferenceSession("model.onnx"); print([i.name for i in s.get_inputs()],[o.name for o in s.get_outputs()])
+          def emb(xs):
+            e=t.encode_batch(xs); ids=np.array([x.ids for x in e]); m=np.array([x.attention_mask for x in e])
+            feed={"input_ids":ids,"attention_mask":m}
+            if any(i.name=="token_type_ids" for i in s.get_inputs()): feed["token_type_ids"]=np.zeros_like(ids)
+            h=s.run(None,feed)[0]; v=(h*m[...,None]).sum(1)/m.sum(1,keepdims=True); return v/np.linalg.norm(v,axis=1,keepdims=True)
+          q=emb(["query: sabır"]); p=emb(["passage: Musibete uğrayan kimse katlanır ve Allah'a güvenirse ecri büyüktür.","passage: Namazın farzları on ikidir, abdest bunlardan biridir.","passage: Sabr qilgan kishiga Alloh ajr beradi."])
+          print("benzerlik", p@q[0]); print("ilk 5", q[0][:5])
+          PY
+  ozet:
+    runs-on: ubuntu-latest
+    steps:
+      - env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          gh release view -R ggml-org/llama.cpp --json tagName,assets --jq '.tagName, (.assets[].name | select(test("ubuntu")))'
+          gh release download -R ggml-org/llama.cpp --pattern '*bin-ubuntu-x64.*' -D llama
+          ls llama; cd llama; for f in *; do case $f in *.zip) unzip -q $f;; *.tar.gz) tar xzf $f;; esac; done
+          find . -name 'llama-server' -type f; S=$(find . -name 'llama-server' -type f | head -1); echo "S=$S" >> $GITHUB_ENV
+          cd ..; time curl -sSfL -o q.gguf https://huggingface.co/bartowski/Qwen_Qwen3.5-4B-GGUF/resolve/main/Qwen_Qwen3.5-4B-Q4_K_M.gguf; ls -la q.gguf
+          D=$(dirname $(realpath llama/$S)); export LD_LIBRARY_PATH=$D:$LD_LIBRARY_PATH
+          nproc; free -g
+          nohup llama/$S -m q.gguf -c 16384 -t 4 --jinja --reasoning-budget 0 --port 8080 > srv.log 2>&1 &
+          for i in $(seq 120); do curl -sf localhost:8080/health && break; sleep 2; done; tail -5 srv.log
+          python3 - <<'PY'
+          import json,time,urllib.request
+          metin=("Bugün sabır konusunu konuşacağız. Sabır, insanın başına gelen musibetlere karşı Allah'a güvenerek katlanmasıdır. "
+                 "Peygamber efendimiz musibetin ilk anındaki sabrı övmüştür. Sabrın üç çeşidi vardır: ibadete sabır, günahtan uzak durmaya sabır ve belaya sabır. ")*40
+          sema={"type":"object","properties":{"ozet":{"type":"string"},"maddeler":{"type":"array","items":{"type":"string"}},"etiketler":{"type":"array","items":{"type":"string"}},"kategori":{"type":"string"},"baslik":{"type":"string"}},"required":["ozet","maddeler","etiketler","kategori","baslik"]}
+          g={"messages":[{"role":"system","content":"Sen İslami ders kayıtlarını özetleyen bir yardımcısın. Sadece Türkçe yaz."},{"role":"user","content":"Kategoriler: Akaid, Fıkıh, Tefsir, Ahlak\nDers metni:\n"+metin+"\n\nÖzet (3-5 cümle), ana maddeler, etiketler, en uygun kategori ve kısa başlık ver."}],
+             "temperature":0.3,"response_format":{"type":"json_schema","json_schema":{"name":"o","schema":sema}},"chat_template_kwargs":{"enable_thinking":False},"max_tokens":800}
+          t=time.time(); r=json.load(urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8080/v1/chat/completions",json.dumps(g).encode(),{"Content-Type":"application/json"}),timeout=3000))
+          print(time.time()-t,"sn"); print(r["usage"], r.get("timings")); print(r["choices"][0]["message"])
+          PY
+          tail -20 srv.log
+  temizle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: |
+          time pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          time pip install -q demucs
+          pip list 2>/dev/null | grep -i -E "torch|demucs|julius"
+          ffmpeg -loglevel error -f lavfi -i "sine=frequency=220:duration=60" -f lavfi -i "anoisesrc=d=60:a=0.2" -filter_complex amix=inputs=2 t.wav
+          python3 - <<'PY'
+          import time,subprocess,numpy as np,torch,julius
+          from demucs.pretrained import get_model
+          from demucs.apply import apply_model
+          torch.set_num_threads(4)
+          m=get_model("htdemucs"); m.eval(); print(m.sources,m.samplerate,m.audio_channels)
+          x=np.frombuffer(subprocess.run(["ffmpeg","-loglevel","error","-i","t.wav","-f","f32le","-ac","2","-ar","44100","-"],capture_output=True).stdout,np.float32).reshape(-1,2).T.copy()
+          w=torch.from_numpy(x); ref=w.mean(0); w=(w-ref.mean())/(ref.std()+1e-8)
+          t=time.time()
+          with torch.no_grad(): o=apply_model(m,w[None],device="cpu",split=True,overlap=0.25,shifts=0,progress=False)[0]
+          print("60 sn ses ->",time.time()-t,"sn")
+          v=(o[m.sources.index("vocals")]*ref.std()+ref.mean()).mean(0); v=julius.resample_frac(v,441,160); print(v.shape)
+          PY
