@@ -759,8 +759,18 @@ async function hocaListesiDoldur() {
 /* ---------- GELENLER (Telegram'dan gelen dosyalar) ---------- */
 let gelenler = [], secili = new Set(), gelenMesgul = false, saatSayaci = null;
 const KIRMIZI = 4.5 * 3600, SINIR = 290 * 60, SON = 335 * 60; // 4,5 saatte kırmızı; 4 sa 50 dk'da çeviri durup kaydedilir; en geç 5 sa 35 dk'da iş biter
-const ASAMA = {"başlıyor": "Başlıyor", "indiriliyor": "İndiriliyor", "model yükleniyor": "Model yükleniyor", "çevriliyor": "Çevriliyor",
-  "ayetler aranıyor": "Ayetler aranıyor", "kaydediliyor": "Kaydediliyor", "yarıda kaydedildi": "Yarıda kaydedildi"};
+const ASAMA = {"başlıyor": "Başlıyor", "indiriliyor": "Ses indiriliyor", "model yükleniyor": "Model yükleniyor", "dil bulunuyor": "Dil bulunuyor",
+  "ses temizleniyor": "Ses temizleniyor", "çevriliyor": "Metne çevriliyor", "ayetler aranıyor": "Ayet araması başlıyor",
+  "hızlı ayet taraması": "Hızlı ayet taraması (küçük model)", "büyük model kontrol ediyor": "Büyük model kontrol ediyor",
+  "ayetler eşleştiriliyor": "Ayetler Kur'an'la eşleştiriliyor", "kaydediliyor": "Kaydediliyor", "yarıda kaydedildi": "Yarıda kaydedildi",
+  "parça bitti": "Parça bitti", "parça hatalı": "Parça hatalı"};
+function asamaYaz(il) { return (ASAMA[il.asama] || (/^ses temizleniyor/.test(il.asama) ? "Ses temizleniyor" : il.asama)) + (il.ayrinti ? " · " + il.ayrinti : ""); }
+function adimlarYaz(il) {
+  const saat = t => new Date(t * 1000).toLocaleTimeString("tr", {hour: "2-digit", minute: "2-digit"});
+  const l = (il.adimlar || []).map(([t, m]) => `✓ ${saat(t)}  ${m}`);
+  l.push(`⏳ Şimdi: ${asamaYaz(il)} (%${Math.round(il.yuzde || 0)})`);
+  return l.join("\n");
+}
 function varsayilanAd(g) {
   const t = g.tarih ? new Date(g.tarih * 1000).toLocaleString("tr", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}) : "#" + g.url.split("/").pop();
   return (g.tur === "video" ? "Video" : "Ses kaydı") + " · " + t;
@@ -990,7 +1000,7 @@ function gelenSatir(g) {
     const yuzde = g.il.asama === "indiriliyor" && g.il.indirme != null ? g.il.indirme : g.il.yuzde;
     sag = `<span class="rozet uyari">%${Math.round(yuzde)}</span>`;
     alt = `<div class="cubuk ince"><i style="width:${Math.max(2, yuzde)}%"></i></div>
-      <div class="kucuk-yazi tek">${ASAMA[g.il.asama] || kacis(g.il.asama)} · <span class="gecen" data-bas="${g.il.basladi}">${sureUzun(Date.now() / 1000 - g.il.basladi)}</span>${g.il.surum ? " · yeni sürüm" : ""}${g.il.parca_sayisi ? ` · ⚡ ${g.il.parca_sayisi} parça (${g.il.biten} bitti)` : ""}</div>`;
+      <div class="kucuk-yazi tek">${kacis(asamaYaz(g.il))} · <span class="gecen" data-bas="${g.il.basladi}">${sureUzun(Date.now() / 1000 - g.il.basladi)}</span>${g.il.surum ? " · yeni sürüm" : ""}${g.il.parca_sayisi ? ` · ⚡ ${g.il.parca_sayisi} parça (${g.il.biten} bitti)` : ""}</div>`;
   } else if (g.durum === "bitti") sag = '<span class="rozet">Bitti</span>';
   else if (g.durum === "hazirlaniyor") sag = '<span class="rozet uyari">Hazırlanıyor</span>';
   else if (g.durum === "sirada") sag = '<span class="rozet gri">Sırada</span>';
@@ -1011,6 +1021,10 @@ async function gelenDetay(id) {
     g.url.startsWith("tg://") ? "Kaynak: Telegram botu" : "Kaynak: " + g.url].filter(Boolean).join("\n");
   const islemler = [];
   if (uy) islemler.push({v: "-", ad: (uy[0] === "kirmizi" ? "🔴 " : "🟡 ") + uy[1], alt: uy[2]});
+  if (g.il && g.il.parcalar) islemler.push({v: "-", ad: `⚡ ${g.il.parca_sayisi} parça aynı anda · %${Math.round(g.il.yuzde)}`,
+    alt: g.il.parcalar.slice().sort((a, b) => a.parca - b.parca).map(p => `Parça ${p.parca + 1}: ${asamaYaz(p)} (%${Math.round(p.yuzde || 0)})`).join("\n")
+      + (g.il.parcalar.length < g.il.parca_sayisi ? `\n${g.il.parca_sayisi - g.il.parcalar.length} parça sırada bekliyor` : "")});
+  else if (g.il) islemler.push({v: "-", ad: "📋 Adım adım", alt: adimlarYaz(g.il)});
   if (g.durum === "bitti") islemler.push({v: "ac", ad: "📖 Metni aç"});
   if (g.secilebilir) islemler.push({v: "sec", ad: secili.has(id) ? "☐ Seçimi kaldır" : "☑ Seç (çevirmek için)"});
   if (g.secilebilir && ayar.anahtar) islemler.push({v: "cevir", ad: "▶ Şimdi çevir", alt: `Model: ${(MODELLER.find(m => m.v === $("modelSec").value) || {}).ad || ""}`});

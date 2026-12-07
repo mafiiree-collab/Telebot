@@ -199,14 +199,63 @@ def ytdlp_indir(url: str, klasor: Path, kanca=None):
     return dosya, bilgi.get("title") or ""
 
 
-def dil_bul(model, ses) -> str:
-    """Sadece Türkçe ve Özbekçe arasında karar verir."""
-    _, bilgi = model.transcribe(ses[:ORNEK * 120], language=None, vad_filter=True)
-    olasilik = dict(bilgi.all_language_probs or [])
-    tr, uz = olasilik.get("tr", 0.0), olasilik.get("uz", 0.0)
+# Whisper Özbekçeyi sık sık Kazakça, Kırgızca, Türkmence... sanır; Türkçeyi ise Azerice ile karıştırabilir.
+UZ_AILESI = ("uz", "kk", "ky", "tk", "tt", "ba", "ug", "tg")
+TR_AILESI = ("tr", "az")
+
+
+def baslik_dili(baslik):
+    """Başlık Kiril ya da Özbek Latin harfleriyle yazılmışsa ses büyük ihtimalle Özbekçedir."""
+    b = baslik or ""
+    if re.search(r"[ўқғҳЎҚҒҲ]", b) or len(re.findall(r"[а-яёА-ЯЁ]", b)) >= 3:
+        return "uz"
+    if re.search(r"\b\w*(o['ʻ‘’`]|g['ʻ‘’`])\w*", b, re.I):  # o'zbek, g'azal
+        return "uz"
+    if re.search(r"[şŞğĞıİçÇöÖüÜ]", b):
+        return "tr"
+    return None
+
+
+def dil_bul(model, ses, baslik="") -> str:
+    """Türkçe ile Özbekçe arasında karar verir. Sesin başından, ortasından ve sonundan 30'ar sn'lik
+    birkaç pencere oylanır (başta dua/hutbe ya da Arapça okuyuş yanıltmasın)."""
+    sure = len(ses) / ORNEK
+    noktalar = [t for t in (60, sure * 0.25, sure * 0.5, sure * 0.75, sure - 120) if 0 <= t and t + 30 <= sure] or [0]
+    tr = uz = 0.0
+    for t in dict.fromkeys(round(x) for x in noktalar):
+        try:
+            _, _, olas = model.detect_language(audio=ses[int(t * ORNEK):int((t + 30) * ORNEK)])
+        except Exception as e:
+            print("Dil tespiti yapılamadı:", e)
+            continue
+        d = dict(olas)
+        a, b = sum(d.get(k, 0.0) for k in TR_AILESI), sum(d.get(k, 0.0) for k in UZ_AILESI)
+        en = sorted(d.items(), key=lambda x: -x[1])[:3]
+        print(f"  {zaman(t)}: Türkçe ailesi {a:.2f}, Özbekçe ailesi {b:.2f}  (en olası: {', '.join(f'{k} {v:.2f}' for k, v in en)})")
+        tr, uz = tr + a, uz + b
+    ipucu = baslik_dili(baslik)
+    if ipucu:
+        print(f"  Başlık ipucu: {DILLER[ipucu]}")
+        if ipucu == "uz":
+            uz += 0.5 * max(1.0, tr + uz)
+        else:
+            tr += 0.5 * max(1.0, tr + uz)
     secilen = "uz" if uz > tr else "tr"
-    print(f"Dil tahmini -> tr: {tr:.2f}, uz: {uz:.2f}  =>  {DILLER[secilen]}")
+    print(f"Dil tahmini -> Türkçe: {tr:.2f}, Özbekçe: {uz:.2f}  =>  {DILLER[secilen]}")
     return secilen
+
+
+def ipucu_yankisi(metin, dil):
+    """Whisper bazen başta, kendisine verilen ipucu cümlesini 'duymuş' gibi yazar; onları ayıkla."""
+    m = re.sub(r"\W+", " ", metin.lower()).strip()
+    if len(m) < 12:
+        return False
+    k = m.split()
+    for ip in IPUCU.values():
+        ik = set(re.sub(r"\W+", " ", ip.lower()).split())
+        if len(k) >= 4 and sum(w in ik for w in k) / len(k) >= 0.8:
+            return True
+    return False
 
 
 # Whisper Arapça okuyuşu Türkçe/Özbekçe harflerle yazınca sık çıkan kelimeler
@@ -214,6 +263,11 @@ OKUYUS = re.compile(r"\b(ellezi\w*|elle[zd]ine|amen[uû]|inn?all?ah\w*|rabb?i\w*
                     r"h[uü]vall?ah\w*|eyy[uü]h\w*|aleyhi\w*|lillah\w*|illall?ah\w*|yevm\w*|kul\b|kalu\b|"
                     r"mu'?min\w*|salat\w*|vessal\w*|bissab\w*|sabir[iu]n|abd\w*|semava\w*|ard\b|ve'?l\w+|"
                     r"alla?h[uü]mm\w*|subhan\w*|ya eyy\w*|innehu|innema|kitab\w*)", re.I)
+
+
+def sure_yaz(sn):
+    d = int(sn // 60)
+    return f"{d // 60} sa {d % 60} dk" if d >= 60 else f"{d} dk"
 
 
 def okuyus_suphesi(metin):
@@ -246,32 +300,51 @@ def ayetleri_isle(model, ses, parcalar, dil, il=None, lid=None):
     arapca = [ayet.arapca_mi(x["metin"]) for x in parcalar]
     suphe = [okuyus_suphesi(x["metin"]) for x in parcalar]
 
-    # 1) ~12 sn'lik gruplarla tarama; şüpheli grupta parça parça bakış (kısa ayetler kaçmasın)
-    i = 0
+    # 1a) Hızlı tarama: ~12 sn'lik pencereler küçük modelle (ya da okunuş ipucuyla) işaretlenir
+    pencereler, i = [], 0
     while i < len(parcalar):
+        j = i
+        while j + 1 < len(parcalar) and parcalar[j + 1]["son"] - parcalar[i]["bas"] <= 12:
+            j += 1
+        pencereler.append((i, j))
+        i = j + 1
+    if il:
+        il.guncelle("hızlı ayet taraması", 90, zorla=True, ayrinti=f"0/{len(pencereler)} pencere")
+    supheli = []
+    for n, (i, j) in enumerate(pencereler):
         if gecen() > SON_SINIR:
             print("Süre sınırı: ayet taramasının kalanı atlandı")
             break
         if il:
-            il.guncelle("ayetler aranıyor", 90 + 9 * i / len(parcalar))
-        j = i
-        while j + 1 < len(parcalar) and parcalar[j + 1]["son"] - parcalar[i]["bas"] <= 12:
-            j += 1
+            il.guncelle("hızlı ayet taraması", 90 + 4 * n / len(pencereler), ayrinti=f"{n}/{len(pencereler)} pencere")
         if any(suphe[i:j + 1]):
-            p_ar, p_dil = 1.0, 0.0
-        else:
-            # hızlı ön tarama küçük modelle; şüpheli pencereler aşağıda büyük modelle kesinleşir
-            p_ar, p_dil = dil_olasiligi(lid or model, kes(parcalar[i]["bas"], parcalar[j]["son"]), dil)
+            supheli.append((i, j))
+            continue
+        p_ar, p_dil = dil_olasiligi(lid or model, kes(parcalar[i]["bas"], parcalar[j]["son"]), dil)
         if p_ar >= 0.1 or (p_ar >= 0.05 and p_ar > p_dil * 0.4):
-            for k in range(i, j + 1):
-                x = parcalar[k]
-                if x["son"] - x["bas"] >= 1.0 and not arapca[k]:
-                    a_, d_ = dil_olasiligi(model, kes(x["bas"], x["son"]), dil)  # kesin karar büyük modelle
-                    arapca[k] = a_ > d_ and a_ >= 0.3  # başka bir dil sanılan konuşma Arapça sayılmasın
-        i = j + 1
+            supheli.append((i, j))
+    if il:
+        il.adim(f"Hızlı ayet taraması bitti · {len(supheli)} şüpheli yer")
+
+    # 1b) Kesin karar: şüpheli pencerelerdeki her cümleye büyük modelle bakılır
+    for n, (i, j) in enumerate(supheli):
+        if gecen() > SON_SINIR:
+            break
+        if il:
+            il.guncelle("büyük model kontrol ediyor", 94 + 2 * n / max(1, len(supheli)), ayrinti=f"{n}/{len(supheli)} yer")
+        for k in range(i, j + 1):
+            x = parcalar[k]
+            if x["son"] - x["bas"] >= 1.0 and not arapca[k]:
+                a_, d_ = dil_olasiligi(model, kes(x["bas"], x["son"]), dil)
+                arapca[k] = a_ > d_ and a_ >= 0.3  # başka bir dil sanılan konuşma Arapça sayılmasın
+    bloklar = sum(1 for k in range(len(parcalar)) if arapca[k] and (k == 0 or not arapca[k - 1]))
+    if il and supheli:
+        il.adim(f"Büyük model kontrolü bitti · {bloklar} Arapça bölüm")
 
     # 2) Art arda Arapça parçaları blok yap, Arapça olarak yeniden çevir, ayet ara
-    sonuc, k, ayet_sayisi = [], 0, 0
+    sonuc, k, ayet_sayisi, blok_no = [], 0, 0, 0
+    if il and bloklar:
+        il.guncelle("ayetler eşleştiriliyor", 96, zorla=True, ayrinti=f"0/{bloklar} bölüm")
     while k < len(parcalar):
         if not arapca[k]:
             sonuc.append(parcalar[k])
@@ -281,6 +354,9 @@ def ayetleri_isle(model, ses, parcalar, dil, il=None, lid=None):
         while m + 1 < len(parcalar) and arapca[m + 1] and parcalar[m + 1]["bas"] - parcalar[m]["son"] <= 3:
             m += 1
         bas, son = parcalar[k]["bas"], parcalar[m]["son"]
+        if il:
+            il.guncelle("ayetler eşleştiriliyor", 96 + 3 * blok_no / max(1, bloklar), ayrinti=f"{blok_no}/{bloklar} bölüm")
+        blok_no += 1
         segler, _ = model.transcribe(kes(max(0, bas - 0.3), son + 0.3), language="ar", beam_size=5,
                                      vad_filter=True, initial_prompt="بسم الله الرحمن الرحيم",
                                      condition_on_previous_text=False)
@@ -301,6 +377,8 @@ def ayetleri_isle(model, ses, parcalar, dil, il=None, lid=None):
             sonuc.extend(parcalar[k:m + 1])
         k = m + 1
     print(f"Tanınan ayet: {ayet_sayisi}")
+    if il:
+        il.adim(f"{ayet_sayisi} ayet bulundu" if ayet_sayisi else "Ayet bulunmadı")
     return sonuc
 
 
@@ -435,6 +513,7 @@ def _calis(a, il, onceki):
         dosya, kaynak_baslik = indir(a.url, Path(tmp), kanca=lambda y: il.guncelle("indiriliyor", 0, indirme=round(y)))
         baslik = a.baslik.strip() or (onceki or {}).get("baslik") or kaynak_baslik
         il.guncelle(baslik=baslik)
+        il.adim(f"Ses indirildi · {Path(dosya).stat().st_size / 1e6:.1f} MB")
         print(f"Başlık: {baslik}")
 
         # Uygulamada dinlemek için küçük, her telefonda çalan bir kopya (mono 32 kbps AAC)
@@ -456,25 +535,34 @@ def _calis(a, il, onceki):
             sinir = parca_sinirlari(ses, a.parca_sayisi)
             p_bas, p_son = sinir[a.parca], sinir[a.parca + 1]
             print(f"Parça {a.parca + 1}/{a.parca_sayisi}: {zaman(p_bas)} – {zaman(p_son)}")
+            il.adim(f"Parça {a.parca + 1}/{a.parca_sayisi}: {zaman(p_bas)} – {zaman(p_son)} arası")
         if not modeller.gecerli(a.model):
             print(f"Bilinmeyen model '{a.model}', large-v3 kullanılıyor")
             a.model = "large-v3"
         # Dil: önce kayıt/kullanıcı, sonra modelin tek dili, en son genel large-v3 ile tespit
+        dil_kaynak = ("önceki turdan" if (onceki or {}).get("dil") else "siz seçtiniz" if a.dil in DILLER
+                      else "modelin dili" if modeller.tek_dil(a.model) else "sesten otomatik bulundu")
+        if dil_kaynak == "sesten otomatik bulundu":
+            il.guncelle("dil bulunuyor", 0, zorla=True)
         dil = ((onceki or {}).get("dil") or (a.dil if a.dil in DILLER else None)
-               or modeller.tek_dil(a.model) or dil_bul(modeller.yardimci(), ses))
+               or modeller.tek_dil(a.model) or dil_bul(modeller.yardimci(), ses, baslik))
+        il.adim(f"Dil: {DILLER[dil]} ({dil_kaynak})")
         # (dil temizlemeden önce bulunur: bölünmüş seste her parça işi aynı dili bulsun)
         if a.temizle and not (onceki or {}).get("ceviri_bitti"):
             il.guncelle("ses temizleniyor", 0, zorla=True)
             print("Ses temizleniyor (Demucs htdemucs)…")
             try:
                 ses = sesi_temizle(dosya, ses, max(p_bas, float((onceki or {}).get("offset") or 0)), il, p_son)
+                il.adim("Ses temizlendi (yankı ve gürültü ayrıldı)")
             except Exception as e:  # temizleme olmazsa ham sesle devam
                 print("Ses temizlenemedi, ham sesle devam:", e)
         if a.model == "oto":
             a.model = modeller.OTO[dil]
             print(f"Otomatik model seçimi: {DILLER[dil]} → {a.model}")
             il.guncelle(model=a.model)
+        il.guncelle("model yükleniyor", 0, zorla=True)
         model = modeller.yukle(a.model)
+        il.adim(f"Model hazır: {a.model}")
 
         parcalar = list((onceki or {}).get("parcalar") or [])
         offset = float((onceki or {}).get("offset") or 0) or p_bas
@@ -495,6 +583,9 @@ def _calis(a, il, onceki):
             for s in segmentler:
                 metin = s.text.strip()
                 bas, bit = s.start + offset, s.end + offset
+                if metin and bas < 90 and ipucu_yankisi(metin, dil):
+                    print(f"[{zaman(bas)}] (ipucu yankısı atlandı) {metin}")
+                    metin = ""
                 if metin:
                     x = {"bas": round(bas, 2), "son": round(bit, 2), "metin": metin}
                     if getattr(s, "words", None):  # [kelime, başlangıç, bitiş, güven]
@@ -503,7 +594,7 @@ def _calis(a, il, onceki):
                     parcalar.append(x)
                     print(f"[{zaman(bas)}] {metin}")
                 son = bit
-                il.guncelle("çevriliyor", yuzde(bit))
+                il.guncelle("çevriliyor", yuzde(bit), ayrinti=f"{zaman(bit)} / {zaman(p_son)}")
                 if il.dur_istendi or (gecen() > CEVIRI_SINIRI and a.parca is None):
                     durdurma = "elle" if il.dur_istendi else "otomatik"
                     break
@@ -514,12 +605,15 @@ def _calis(a, il, onceki):
                 yarim_kaydet(a, baslik, dil, parcalar, son, sure_sn, durdurma, onceki)
                 return
 
+        if not (onceki or {}).get("ceviri_bitti"):
+            il.adim(f"Metne çevirme bitti · {len(parcalar)} cümle · {sure_yaz(gecen())} geçti")
         if gecen() > AYET_SINIRI and a.parca is None:  # çeviri bitti ama ayet aramasına vakit yok: sonraki tura bırak
             yarim_kaydet(a, baslik, dil, parcalar, sure_sn, sure_sn, "otomatik", onceki, ceviri_bitti=True)
             return
         il.guncelle("ayetler aranıyor", 90, zorla=True)
         parcalar = ayetleri_isle(modeller.ayet_modeli(a.model), ses, parcalar, dil, il, lid=modeller.dil_ayirici())
         il.guncelle("kaydediliyor", 99, zorla=True)
+        il.adim("Metin kaydediliyor")
 
     if a.parca is not None:  # parça işi: birleştirilmek üzere ham sonuç yazılır
         Path("parca").mkdir(exist_ok=True)

@@ -60,6 +60,8 @@ class Ilerleme:
 
     def guncelle(self, asama=None, yuzde=None, zorla=False, **ek):
         if asama is not None:
+            if asama != self.bilgi["asama"] and "ayrinti" not in ek:
+                self.bilgi.pop("ayrinti", None)  # yeni aşamada eski sayaç görünmesin
             zorla = zorla or asama != self.bilgi["asama"]
             self.bilgi["asama"] = asama
         if yuzde is not None:
@@ -77,6 +79,14 @@ class Ilerleme:
             _istek("PATCH", f"/issues/comments/{self.yorum}", {"body": govde_yap(self.id, self.bilgi)})
         except Exception as e:
             print("İlerleme güncellenemedi:", e)
+
+    def adim(self, metin):
+        """Biten bir adımı uygulamadaki zaman çizelgesine yazar (ör. "Metne çevirme bitti · 210 cümle")."""
+        print("✓", metin)
+        l = self.bilgi.setdefault("adimlar", [])
+        l.append([int(time.time()), metin])
+        del l[:-15]
+        self.guncelle(zorla=True)
 
     def bitir(self, basarili=True):
         try:
