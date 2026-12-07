@@ -155,6 +155,19 @@ html[data-tema=koyu] .kars del{background:#4a1f1b}
 .msec.secili .nokta::after{content:"";width:8px;height:8px;border-radius:50%;background:#fff}
 .msec .ad{font-weight:650;font-size:15px}
 .msec .acik{font-size:12.5px;color:var(--soluk);line-height:1.45;margin-top:2px}
+.mbilgi-btn{flex:none;width:30px;height:30px;margin:-4px -4px 0 0;border-radius:50%;display:grid;place-items:center;color:var(--ana);background:var(--ana2);font-weight:700;font-size:15px;font-style:italic;font-family:Georgia,serif}
+.msec.secili .mbilgi-btn{background:var(--kart)}
+.mbilgi-btn.acik,.msec.secili .mbilgi-btn.acik{background:var(--ana);color:#fff}
+.cubuklar{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;align-items:center;margin-top:7px;font-size:11.5px;color:var(--soluk);max-width:230px}
+.cubuk{display:flex;gap:3px}.cubuk i{flex:1;height:6px;border-radius:3px;background:var(--cizgi)}.cubuk i.d{background:var(--ana)}
+.mdetay{display:none;margin:-4px 0 10px;padding:12px 14px;border:1.5px solid var(--cizgi);border-top:0;border-radius:0 0 14px 14px;background:var(--kart);font-size:13px;line-height:1.5}
+.mdetay.acik{display:block}
+.msec:has(+ .mdetay.acik){border-radius:14px 14px 0 0;margin-bottom:0;border-bottom-style:dashed}
+.msec:has(+ .mdetay.acik) + .mdetay{margin-top:0}
+.mdetay table{width:100%;border-collapse:collapse;margin:2px 0 8px}
+.mdetay td{padding:5px 0;border-bottom:1px solid var(--cizgi);vertical-align:top}
+.mdetay td:first-child{color:var(--soluk);width:42%;padding-right:8px}
+.mdetay .baslik{font-weight:650;margin:8px 0 3px}
 .etiketler{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 .etiket{font-size:11px;font-weight:700;padding:2px 7px;border-radius:20px;background:var(--kart);border:1px solid var(--cizgi);color:var(--soluk)}
 .etiket.yesil{background:#e3f3ed;border-color:#bfe3d4;color:#0f7a5c}
@@ -831,17 +844,17 @@ const MODEL_BILGI = {
 };
 function modelBilgi() { localStorage.setItem("sm_model", $("modelSec").value); modelBtnYaz(); }
 const MODELLER = [
-  {g: "Genel", v: "large-v3", ad: "Whisper large-v3", a: "Türkçe ve Özbekçe için genel model. Ayetleri en iyi bu tanır.", e: [["Önerilen", "yesil"], ["TR"], ["UZ"]]},
-  {g: "Genel", v: "oto", ad: "Otomatik", a: "Türkçe sese BuzzASR Türkçe, Özbekçe sese BuzzASR Özbekçe kendiliğinden seçilir.", e: [["Dile göre", "mavi"]]},
-  {g: "Dile özel", v: "buzz-tr", ad: "BuzzASR Türkçe", a: "large-v3'ün Türkçeye özel eğitilmiş hali. İlk kullanımda +10-15 dk hazırlık.", e: [["TR"], ["Yeni", "mavi"]]},
-  {g: "Dile özel", v: "buzz-uz", ad: "BuzzASR Özbekçe", a: "large-v3'ün Özbekçeye özel eğitilmiş hali. İlk kullanımda +10-15 dk hazırlık.", e: [["UZ"], ["Yeni", "mavi"]]},
-  {g: "Dile özel", v: "large-v3-tr", ad: "Whisper large-v3 TR", a: "~272 saat Türkçe sesle eğitilmiş. Sadece Türkçe.", e: [["TR"]]},
-  {g: "Meta Omnilingual", v: "omni-llm-1b", ad: "Omnilingual LLM 1B", a: "Whisper'dan farklı bir sistem. Saniyeler cümle değil parça (≤30 sn) düzeyinde; Birleştir'de kullanılamaz.", e: [["Deneysel", "sari"]]},
-  {g: "Meta Omnilingual", v: "omni-ctc-1b", ad: "Omnilingual CTC 1B", a: "Hızlı ama noktalama ve büyük harf olmayabilir; saniyeler parça düzeyinde.", e: [["Deneysel", "sari"], ["Hızlı"]]},
-  {g: "Hızlı", v: "large-v3-turbo", ad: "Whisper turbo", a: "large-v3'ten 3-4 kat hızlı, biraz daha hatalı.", e: [["Hızlı"]]},
-  {g: "Hızlı", v: "large-v2", ad: "Whisper large-v2", a: "Önceki büyük model.", e: []},
-  {g: "Hızlı", v: "medium", ad: "Whisper medium", a: "Hızlı ama daha çok hata.", e: [["Hızlı"]]},
-  {g: "Hızlı", v: "small", ad: "Whisper small", a: "En hızlı, en çok hata.", e: [["Çok hızlı"]]},
+  {g: "Genel", v: "large-v3", ad: "Whisper large-v3", a: "Türkçe ve Özbekçe için genel model. Ayetleri en iyi bu tanır.", e: [["Önerilen", "yesil"], ["TR"], ["UZ"]], d: 5, h: 2},
+  {g: "Genel", v: "oto", ad: "Otomatik", a: "Türkçe sese BuzzASR Türkçe, Özbekçe sese BuzzASR Özbekçe kendiliğinden seçilir.", e: [["Dile göre", "mavi"]], d: 5, h: 2},
+  {g: "Dile özel", v: "buzz-tr", ad: "BuzzASR Türkçe", a: "large-v3'ün Türkçeye özel eğitilmiş hali. İlk kullanımda +10-15 dk hazırlık.", e: [["TR"], ["Yeni", "mavi"]], d: 5, h: 2},
+  {g: "Dile özel", v: "buzz-uz", ad: "BuzzASR Özbekçe", a: "large-v3'ün Özbekçeye özel eğitilmiş hali. İlk kullanımda +10-15 dk hazırlık.", e: [["UZ"], ["Yeni", "mavi"]], d: 5, h: 2},
+  {g: "Dile özel", v: "large-v3-tr", ad: "Whisper large-v3 TR", a: "~272 saat Türkçe sesle eğitilmiş. Sadece Türkçe.", e: [["TR"]], d: 4, h: 2},
+  {g: "Meta Omnilingual", v: "omni-llm-1b", ad: "Omnilingual LLM 1B", a: "Whisper'dan farklı bir sistem. Saniyeler cümle değil parça (≤30 sn) düzeyinde; Birleştir'de kullanılamaz.", e: [["Deneysel", "sari"]], d: 3, h: 3},
+  {g: "Meta Omnilingual", v: "omni-ctc-1b", ad: "Omnilingual CTC 1B", a: "Hızlı ama noktalama ve büyük harf olmayabilir; saniyeler parça düzeyinde.", e: [["Deneysel", "sari"], ["Hızlı"]], d: 3, h: 5},
+  {g: "Hızlı", v: "large-v3-turbo", ad: "Whisper turbo", a: "large-v3'ten 3-4 kat hızlı, biraz daha hatalı.", e: [["Hızlı"]], d: 4, h: 4},
+  {g: "Hızlı", v: "large-v2", ad: "Whisper large-v2", a: "Önceki büyük model.", e: [], d: 4, h: 2},
+  {g: "Hızlı", v: "medium", ad: "Whisper medium", a: "Hızlı ama daha çok hata.", e: [["Hızlı"]], d: 3, h: 3},
+  {g: "Hızlı", v: "small", ad: "Whisper small", a: "En hızlı, en çok hata.", e: [["Çok hızlı"]], d: 2, h: 5},
 ];
 let modelHedef = "modelSec";
 function modelBtnYaz() {
@@ -863,10 +876,64 @@ function modelSecAc(hedef) {
     if (m.g !== grup) { grup = m.g; html += `<div class="mgrup">${kacis(grup)}</div>`; }
     html += `<button class="msec ${m.v === secili ? "secili" : ""}" onclick="modelSecildi('${m.v}')"><span class="nokta"></span>
       <span style="flex:1;min-width:0"><div class="ad">${kacis(m.ad)}</div><div class="acik">${kacis(m.a)}</div>
-      ${m.e.length ? `<div class="etiketler">${m.e.map(([t, c]) => `<span class="etiket ${c || ""}">${kacis(t)}</span>`).join("")}</div>` : ""}</span></button>`;
+      ${m.e.length ? `<div class="etiketler">${m.e.map(([t, c]) => `<span class="etiket ${c || ""}">${kacis(t)}</span>`).join("")}</div>` : ""}
+      <div class="cubuklar"><span>Doğruluk</span>${cubuk(m.d)}<span>Hız</span>${cubuk(m.h)}</div></span>
+      <span class="mbilgi-btn" id="mb-${m.v}" onclick="event.stopPropagation();modelDetay('${m.v}')">i</span></button>
+      <div class="mdetay" id="md-${m.v}">${modelDetayHtml(m.v)}</div>`;
   }
   $("modelListe").innerHTML = html;
   $("modelPanel").classList.add("acik");
+}
+function cubuk(n) { return `<span class="cubuk">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? "d" : ""}"></i>`).join("")}</span>`; }
+/* Her modelin ayrıntılı bilgisi (ⓘ). Süreler GitHub'ın ücretsiz sunucusunda (4 işlemci, ekran kartı yok) tahminidir. */
+const MODEL_DETAY = {
+  "large-v3": {t: [["Yapan", "OpenAI (Whisper), 2023"], ["Büyüklük", "1,55 milyar parametre (~3 GB)"], ["Diller", "99 dil; Türkçe ve Özbekçe dahil"], ["Lisans", "MIT (açık kaynak)"], ["1 saatlik ses", "yaklaşık 1,5–3 saat"], ["Ayet tanıma", "En iyisi: Arapça okuyuşu kendisi tanır"], ["Kelime güveni (Birleştir)", "Var"]],
+    n: "Kararsız kaldığınızda bunu seçin. Hem Türkçe hem Özbekçe derslerde dengeli çalışır, ayetleri de en iyi bu tanır.",
+    z: "Dile özel modellere göre Türkçe/Özbekçe kelimelerde biraz daha çok hata yapabilir. Uzun sessizliklerde nadiren aynı cümleyi tekrar yazabilir; bunu önlemek için ses parçalara bölünerek çevrilir."},
+  "oto": {t: [["Nasıl çalışır", "Önce dili bulur, sonra o dilin özel modelini seçer"], ["Türkçe ses", "BuzzASR Türkçe"], ["Özbekçe ses", "BuzzASR Özbekçe"], ["Dil tespiti", "İlk 2 dakika Whisper large-v3 ile dinlenir"], ["Ayet tanıma", "Yardımcı large-v3 ile yapılır"], ["Kelime güveni (Birleştir)", "Var"]],
+    n: "Karışık bir liste gönderdiğinizde (bazıları Türkçe, bazıları Özbekçe) her dosyaya kendi dilinin en iyi modelini otomatik verir.",
+    z: "İlk kullanımda modelin hazırlanması 10–15 dk ekler. Dil yanlış bulunursa (çok kısa ya da karışık konuşmada) metin bozuk çıkar; o zaman dili elle belirtin."},
+  "buzz-tr": {t: [["Yapan", "BuzzASR — Whisper large-v3'ün Türkçe ile ek eğitilmiş hali"], ["Büyüklük", "large-v3 ile aynı (~3 GB)"], ["Diller", "Sadece Türkçe"], ["Lisans", "MIT"], ["1 saatlik ses", "yaklaşık 1,5–3 saat (+ ilk kullanımda 10–15 dk hazırlık)"], ["Ayet tanıma", "Yardımcı large-v3 ile (biraz ek süre)"], ["Kelime güveni (Birleştir)", "Var"]],
+    n: "Türkçe derslerde kelime doğruluğu en yüksek olması beklenen model. Dini terimler, özel isimler ve hızlı konuşmada large-v3'ten daha az hata yapar.",
+    z: "Özbekçe ses verirseniz kötü sonuç verir. Arapça bölümler için yardımcı model ayrıca yüklenir."},
+  "buzz-uz": {t: [["Yapan", "BuzzASR — Whisper large-v3'ün Özbekçe ile ek eğitilmiş hali"], ["Büyüklük", "large-v3 ile aynı (~3 GB)"], ["Diller", "Sadece Özbekçe (Latin yazı)"], ["Lisans", "MIT"], ["1 saatlik ses", "yaklaşık 1,5–3 saat (+ ilk kullanımda 10–15 dk hazırlık)"], ["Ayet tanıma", "Yardımcı large-v3 ile (biraz ek süre)"], ["Kelime güveni (Birleştir)", "Var"]],
+    n: "Özbekçe derslerde en doğru seçenek. Genel Whisper Özbekçede zayıftır; bu model o açığı kapatmak için eğitilmiştir.",
+    z: "Türkçe ses verirseniz kötü sonuç verir. Kiril yazıyla değil Latin yazıyla yazar."},
+  "large-v3-tr": {t: [["Yapan", "Topluluk (oguzhangokboru) — large-v3'ün Türkçe ince ayarı"], ["Eğitim", "~272 saat Türkçe ses"], ["Büyüklük", "~3 GB"], ["Diller", "Sadece Türkçe"], ["Lisans", "Apache-2.0"], ["1 saatlik ses", "yaklaşık 1,5–3 saat"], ["Kelime güveni (Birleştir)", "Var"]],
+    n: "BuzzASR Türkçe'ye ikinci görüş olarak iyi. Aynı dersi ikisiyle de çevirip Karşılaştır / Birleştir ile en doğru metni çıkarabilirsiniz.",
+    z: "Eğitim verisi daha az olduğu için bazı konuşmalarda BuzzASR'den geride kalabilir."},
+  "omni-llm-1b": {t: [["Yapan", "Meta — Omnilingual ASR, 2025"], ["Büyüklük", "~1 milyar parametre"], ["Diller", "1600'den fazla dil"], ["Lisans", "Apache 2.0"], ["1 saatlik ses", "yaklaşık 1–2 saat"], ["Zaman bilgisi", "Cümle değil, ≤30 sn'lik parça düzeyinde"], ["Kelime güveni (Birleştir)", "Yok"]],
+    n: "Whisper'dan tamamen farklı bir sistem. Whisper'ın zorlandığı bir kayıtta ikinci görüş almak için deneyin.",
+    z: "Deneysel. Okuyucuda takip parça parça ilerler; Birleştir'de kullanılamaz."},
+  "omni-ctc-1b": {t: [["Yapan", "Meta — Omnilingual ASR (CTC), 2025"], ["Büyüklük", "~1 milyar parametre"], ["Diller", "1600'den fazla dil"], ["Lisans", "Apache 2.0"], ["1 saatlik ses", "yaklaşık 20–40 dk"], ["Zaman bilgisi", "≤30 sn'lik parça düzeyinde"], ["Kelime güveni (Birleştir)", "Yok"]],
+    n: "Çok hızlı bir taslak istediğinizde. Ne konuşulduğunu hızlıca görmek için iyidir.",
+    z: "Noktalama ve büyük harf çoğu zaman olmaz; okunması daha zordur. Deneysel."},
+  "large-v3-turbo": {t: [["Yapan", "OpenAI, 2024 — large-v3'ün hızlandırılmış hali"], ["Büyüklük", "809 milyon parametre (~1,6 GB)"], ["Diller", "99 dil"], ["Lisans", "MIT"], ["1 saatlik ses", "yaklaşık 30–60 dk"], ["Ayet tanıma", "Var, large-v3'ten biraz zayıf"], ["Kelime güveni (Birleştir)", "Var"]],
+    n: "Çok sayıda dosyayı çabuk bitirmek istediğinizde. Doğruluk large-v3'e yakındır, süre 3–4 kat kısadır.",
+    z: "Özbekçe gibi daha az kaynaklı dillerde ve gürültülü kayıtta farkı daha çok hissedilir."},
+  "large-v2": {t: [["Yapan", "OpenAI, 2022"], ["Büyüklük", "1,55 milyar parametre (~3 GB)"], ["Diller", "99 dil"], ["Lisans", "MIT"], ["1 saatlik ses", "yaklaşık 1,5–3 saat"], ["Kelime güveni (Birleştir)", "Var"]],
+    n: "large-v3 bir kayıtta tekrar ya da uydurma cümle üretirse alternatif olarak deneyin; bazı seslerde daha sakin çalışır.",
+    z: "Genelde large-v3'ten bir adım geride."},
+  "medium": {t: [["Yapan", "OpenAI, 2022"], ["Büyüklük", "769 milyon parametre (~1,5 GB)"], ["Diller", "99 dil"], ["Lisans", "MIT"], ["1 saatlik ses", "yaklaşık 40–80 dk"], ["Kelime güveni (Birleştir)", "Var"]],
+    n: "Temiz, tek kişinin net konuştuğu kayıtlarda hız ile doğruluk arası.",
+    z: "Dini terimler, Arapça kökenli kelimeler ve Özbekçede belirgin şekilde daha çok hata."},
+  "small": {t: [["Yapan", "OpenAI, 2022"], ["Büyüklük", "244 milyon parametre (~0,5 GB)"], ["Diller", "99 dil"], ["Lisans", "MIT"], ["1 saatlik ses", "yaklaşık 15–30 dk"], ["Kelime güveni (Birleştir)", "Var"]],
+    n: "Sadece deneme ya da kaba bir fikir edinmek için.",
+    z: "Hata çok olur; arşiv için önerilmez."},
+};
+function modelDetayHtml(v) {
+  const d = MODEL_DETAY[v]; if (!d) return "";
+  return `<table>${d.t.map(([a, b]) => `<tr><td>${kacis(a)}</td><td>${kacis(b)}</td></tr>`).join("")}</table>
+    <div class="baslik">👍 Ne zaman seçilir</div><div>${kacis(d.n)}</div>
+    <div class="baslik">⚠️ Zayıf yanı</div><div>${kacis(d.z)}</div>
+    <div class="kucuk-yazi" style="margin-top:8px">Süreler GitHub'ın ücretsiz sunucusu için tahminidir. 6 saati geçen iş kaydedilip kaldığı yerden devam eder.</div>`;
+}
+function modelDetay(v) {
+  const d = $("md-" + v), acik = !d.classList.contains("acik");
+  document.querySelectorAll(".mdetay.acik").forEach(x => x.classList.remove("acik"));
+  document.querySelectorAll(".mbilgi-btn.acik").forEach(x => x.classList.remove("acik"));
+  d.classList.toggle("acik", acik); $("mb-" + v).classList.toggle("acik", acik);
+  if (acik) setTimeout(() => d.scrollIntoView({block: "nearest", behavior: "smooth"}), 50);
 }
 function modelSecildi(v) {
   $(modelHedef).value = v;
