@@ -758,7 +758,7 @@ async function indeksYukle(zorla) {
 }
 const MODEL_AD = {"large-v3": "Whisper large-v3", "large-v3-turbo": "Whisper turbo", "large-v2": "Whisper large-v2", "medium": "Whisper medium",
   "small": "Whisper small", "buzz-tr": "BuzzASR Türkçe", "buzz-uz": "BuzzASR Özbekçe", "large-v3-tr": "Whisper large-v3 TR",
-  "omni-llm-1b": "Omnilingual LLM", "omni-ctc-1b": "Omnilingual CTC", "birlesik": "✦ Birleşik", "duzeltilmis": "✨ Anlamla düzeltilmiş"};
+  "omni-llm-1b": "Omnilingual LLM", "omni-ctc-1b": "Omnilingual CTC", "birlesik": "✦ Birleşik", "duzeltilmis": "✨ Anlamla düzeltilmiş", "claude": "Claude düzeltmesi"};
 function surumAdi(x) {
   if (x.surum === "birlesik") return MODEL_AD.birlesik;
   const m = String(x.model || x.surum || "").replace(/\+t$/, "");
