@@ -28,11 +28,14 @@ jobs:
     steps:
       - env: {GH_TOKEN: "${{ github.token }}"}
         run: |
-          gh release view -R ggml-org/llama.cpp --json tagName,assets --jq '.tagName, .assets[].name'
-          A=$(gh release view -R ggml-org/llama.cpp --json assets --jq '.assets[].name' | grep -iE '(ubuntu|linux)' | grep -iE 'x64|x86_64|amd64' | grep -viE 'vulkan|cuda|rocm|sycl|openvino|hip|musa' | head -1)
-          echo "secilen: $A"; gh release download -R ggml-org/llama.cpp --pattern "$A" -D llama
-          ls llama; cd llama; for f in *; do case $f in *.zip) unzip -q $f;; *.tar.gz) tar xzf $f;; esac; done
-          find . -name 'llama-server' -type f; S=$(find . -name 'llama-server' -type f | head -1); echo "S=$S" >> $GITHUB_ENV
+          gh release list -R ggml-org/llama.cpp -L 8
+          gh release download -R ggml-org/llama.cpp v1.1.1 --pattern nightly-tag.txt -O - ; echo
+          T=$(gh release download -R ggml-org/llama.cpp v1.1.1 --pattern nightly-tag.txt -O - | tr -d '[:space:]')
+          gh release view -R ggml-org/llama.cpp "$T" --json assets --jq '.assets[].name' | head -40 || true
+          mkdir llama; cd llama
+          git clone -q --depth 1 https://github.com/ggml-org/llama.cpp src
+          time (cmake -S src -B b -DCMAKE_BUILD_TYPE=Release -DLLAMA_CURL=OFF -DGGML_NATIVE=OFF -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON -DBUILD_SHARED_LIBS=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF >/dev/null && cmake --build b -j4 --target llama-server >/dev/null)
+          find . -name 'llama-server' -type f; S=$(find . -name 'llama-server' -type f | head -1)
           cd ..; time curl -sSfL -o q.gguf https://huggingface.co/bartowski/Qwen_Qwen3.5-4B-GGUF/resolve/main/Qwen_Qwen3.5-4B-Q4_K_M.gguf; ls -la q.gguf
           D=$(dirname $(realpath llama/$S)); export LD_LIBRARY_PATH=$D:$LD_LIBRARY_PATH
           nproc; free -g
@@ -57,7 +60,7 @@ jobs:
       - run: |
           sudo apt-get install -y -q ffmpeg >/dev/null; ffmpeg -version | head -1
           time pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
-          time pip install -q demucs
+          time pip install -q demucs numpy
           pip list 2>/dev/null | grep -i -E "torch|demucs|julius"
           ffmpeg -loglevel error -f lavfi -i "sine=frequency=220:duration=60" -f lavfi -i "anoisesrc=d=60:a=0.2" -filter_complex amix=inputs=2 t.wav
           python3 - <<'PY'
