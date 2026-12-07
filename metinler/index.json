@@ -52,5 +52,23 @@
   "txt": "metinler/Telegram/Huzaymaning_guvohligi_ikki_kishining_guvohligiga_teng_ekanligi_haqida [f93c916e3e].txt",
   "boyut": 55935,
   "boyut_txt": 6225
+ },
+ {
+  "id": "f93c916e3e",
+  "surum": "duzeltilmis",
+  "model": "duzeltilmis",
+  "baslik": "Huzaymaning_guvohligi_ikki_kishining_guvohligiga_teng_ekanligi_haqida",
+  "hoca": "Telegram",
+  "kaynak": "tg://1879355078/16",
+  "dil": "uz",
+  "sure_sn": 393.7,
+  "tarih": "2026-12-07",
+  "ses_dosyasi": "f93c916e3e.m4a",
+  "temizlendi": false,
+  "parca_sayisi": 89,
+  "json": "metinler/Telegram/Huzaymaning_guvohligi_ikki_kishining_guvohligiga_teng_ekanligi_haqida [f93c916e3e~duzeltilmis].json",
+  "txt": "metinler/Telegram/Huzaymaning_guvohligi_ikki_kishining_guvohligiga_teng_ekanligi_haqida [f93c916e3e~duzeltilmis].txt",
+  "boyut": 30056,
+  "boyut_txt": 6316
  }
 ]

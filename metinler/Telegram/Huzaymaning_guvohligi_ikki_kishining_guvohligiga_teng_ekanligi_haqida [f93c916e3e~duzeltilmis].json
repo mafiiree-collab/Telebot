@@ -1,0 +1,1817 @@
+{
+ "id": "f93c916e3e",
+ "baslik": "Huzaymaning_guvohligi_ikki_kishining_guvohligiga_teng_ekanligi_haqida",
+ "hoca": "Telegram",
+ "kaynak": "tg://1879355078/16",
+ "dil": "uz",
+ "sure_sn": 393.7,
+ "ses_dosyasi": "f93c916e3e.m4a",
+ "temizlendi": false,
+ "surum": "duzeltilmis",
+ "model": "duzeltilmis",
+ "tarih": "2026-12-07",
+ "parcalar": [
+  {
+   "bas": 0.0,
+   "son": 29.38,
+   "metin": "Payg'ambarimiz alayhissalom bir kuni bir aʼrobiy bilan tijorat qildilar yana ot sotib oldilar keyin payg'ambarimiz alayshalom otni pulini berishligi uchun aʙrobiydan uzoqlashdilar tez-tez yurib a'robiy payg'marmizga sekin yuririb erigachib ketyapti va ortalarda masofa paydo bo'ldi bazi sohabalar o'yladiki Payg'mamarimiz Omadi shekilli deb o'ylandi chunki A'robli Rasullar bilan barobar ketmayapti-da sekin ketayapti Payg'Marmiz Omar tikanda bo'lab borib",
+   "k": [
+    [
+     "Payg",
+     0.0,
+     0.18,
+     0.953
+    ],
+    [
+     "'ambarimiz",
+     0.18,
+     0.62,
+     0.717
+    ],
+    [
+     "alayhissalom",
+     0.62,
+     1.08,
+     0.878
+    ],
+    [
+     "bir",
+     1.08,
+     1.22,
+     0.99
+    ],
+    [
+     "kuni",
+     1.22,
+     1.44,
+     0.725
+    ],
+    [
+     "bir",
+     1.44,
+     1.54,
+     0.981
+    ],
+    [
+     "aʼrobiy",
+     1.54,
+     2.28,
+     0.672
+    ],
+    [
+     "bilan",
+     2.28,
+     2.6,
+     0.992
+    ],
+    [
+     "tijorat",
+     2.6,
+     3.62,
+     0.999
+    ],
+    [
+     "qildilar",
+     3.62,
+     3.92,
+     0.941
+    ],
+    [
+     "yana",
+     3.92,
+     4.18,
+     0.618
+    ],
+    [
+     "ot",
+     4.18,
+     5.26,
+     0.992
+    ],
+    [
+     "sotib",
+     5.26,
+     5.74,
+     0.998
+    ],
+    [
+     "oldilar",
+     5.74,
+     6.1,
+     1.0
+    ],
+    [
+     "keyin",
+     6.1,
+     6.94,
+     0.627
+    ],
+    [
+     "payg",
+     6.94,
+     7.2,
+     0.774
+    ],
+    [
+     "'ambarimiz",
+     7.2,
+     7.66,
+     0.721
+    ],
+    [
+     "alayshalom",
+     7.66,
+     8.28,
+     0.522
+    ],
+    [
+     "otni",
+     8.28,
+     9.54,
+     0.963
+    ],
+    [
+     "pulini",
+     9.54,
+     10.36,
+     0.999
+    ],
+    [
+     "berishligi",
+     10.36,
+     10.86,
+     0.805
+    ],
+    [
+     "uchun",
+     10.86,
+     11.08,
+     1.0
+    ],
+    [
+     "aʙrobiydan",
+     11.08,
+     11.7,
+     0.702
+    ],
+    [
+     "uzoqlashdilar",
+     11.7,
+     12.28,
+     0.884
+    ],
+    [
+     "tez",
+     12.28,
+     12.6,
+     0.998
+    ],
+    [
+     "-tez",
+     12.6,
+     12.74,
+     0.985
+    ],
+    [
+     "yurib",
+     12.74,
+     13.08,
+     0.999
+    ],
+    [
+     "a",
+     13.08,
+     13.66,
+     0.99
+    ],
+    [
+     "'robiy",
+     13.66,
+     14.04,
+     0.748
+    ],
+    [
+     "payg'marmizga",
+     14.04,
+     14.72,
+     0.771
+    ],
+    [
+     "sekin",
+     14.72,
+     15.06,
+     0.998
+    ],
+    [
+     "yuririb",
+     15.06,
+     15.42,
+     0.742
+    ],
+    [
+     "erigachib",
+     15.42,
+     15.86,
+     0.47
+    ],
+    [
+     "ketyapti",
+     15.86,
+     16.46,
+     0.986
+    ],
+    [
+     "va",
+     16.46,
+     17.04,
+     0.998
+    ],
+    [
+     "ortalarda",
+     17.04,
+     17.74,
+     0.878
+    ],
+    [
+     "masofa",
+     17.74,
+     18.32,
+     0.993
+    ],
+    [
+     "paydo",
+     18.32,
+     18.6,
+     0.997
+    ],
+    [
+     "bo",
+     18.6,
+     18.8,
+     0.934
+    ],
+    [
+     "'ldi",
+     18.8,
+     19.04,
+     0.963
+    ],
+    [
+     "bazi",
+     19.04,
+     19.82,
+     0.72
+    ],
+    [
+     "sohabalar",
+     19.82,
+     20.46,
+     0.808
+    ],
+    [
+     "o",
+     20.46,
+     20.62,
+     0.998
+    ],
+    [
+     "'yladiki",
+     20.62,
+     21.02,
+     0.945
+    ],
+    [
+     "Payg'mamarimiz",
+     21.02,
+     21.92,
+     0.514
+    ],
+    [
+     "Omadi",
+     21.92,
+     22.28,
+     0.638
+    ],
+    [
+     "shekilli",
+     22.28,
+     22.7,
+     0.988
+    ],
+    [
+     "deb",
+     22.7,
+     22.88,
+     0.629
+    ],
+    [
+     "o",
+     22.88,
+     23.02,
+     1.0
+    ],
+    [
+     "'ylandi",
+     23.02,
+     23.4,
+     0.666
+    ],
+    [
+     "chunki",
+     23.4,
+     24.08,
+     0.963
+    ],
+    [
+     "A",
+     24.08,
+     24.24,
+     0.056
+    ],
+    [
+     "'robli",
+     24.24,
+     24.52,
+     0.64
+    ],
+    [
+     "Rasullar",
+     24.52,
+     24.96,
+     0.725
+    ],
+    [
+     "bilan",
+     24.96,
+     25.14,
+     0.988
+    ],
+    [
+     "barobar",
+     25.14,
+     25.56,
+     0.891
+    ],
+    [
+     "ketmayapti",
+     25.56,
+     26.06,
+     0.931
+    ],
+    [
+     "-da",
+     26.06,
+     26.22,
+     0.963
+    ],
+    [
+     "sekin",
+     26.22,
+     26.5,
+     0.989
+    ],
+    [
+     "ketayapti",
+     26.5,
+     27.14,
+     0.897
+    ],
+    [
+     "Payg'Marmiz",
+     27.14,
+     28.06,
+     0.777
+    ],
+    [
+     "Omar",
+     28.06,
+     28.28,
+     0.253
+    ],
+    [
+     "tikanda",
+     28.28,
+     28.7,
+     0.608
+    ],
+    [
+     "bo",
+     28.7,
+     28.88,
+     0.99
+    ],
+    [
+     "'lab",
+     28.88,
+     29.0,
+     0.526
+    ],
+    [
+     "borib",
+     29.0,
+     29.38,
+     0.997
+    ]
+   ]
+  },
+  {
+   "bas": 30.18,
+   "son": 33.26,
+   "metin": "Qanchaga sotilsan, sotasanmidi, ular savdo qilishda boshladi",
+   "duzeltme": "Qanchaga sotilsan sotasanmidi ular savdo qilishda boshladi"
+  },
+  {
+   "bas": 34.1,
+   "son": 36.54,
+   "metin": "Aʼrobiy endi johili insonki bu",
+   "k": [
+    [
+     "endi",
+     34.1,
+     34.26,
+     0.997
+    ],
+    [
+     "johili",
+     34.26,
+     34.66,
+     0.58
+    ],
+    [
+     "insonki",
+     34.66,
+     35.08,
+     0.861
+    ],
+    [
+     "bu",
+     35.08,
+     35.2,
+     0.027
+    ],
+    [
+     "Qarasagina",
+     35.2,
+     36.16,
+     0.516
+    ],
+    [
+     "mushtari",
+     36.16,
+     36.54,
+     0.974
+    ]
+   ]
+  },
+  {
+   "bas": 36.54,
+   "son": 40.7,
+   "metin": "Qarasagina mushtari ko'payapti, qiymatini ko'tardi",
+   "duzeltme": "Qarasagina mushtari koʻpayapti qiymatini koʼtardi"
+  },
+  {
+   "bas": 40.7,
+   "son": 43.82,
+   "metin": "Va sohabilar xabari yo'q, ko'proq pul bermoqchi bo'ldi",
+   "duzeltme": "Va sohabilar xabari yoʻq koʳproq pul bermoqchi boʻldi"
+  },
+  {
+   "bas": 43.82,
+   "son": 48.02,
+   "metin": "Shunda aʼrobli Payg'ambarimiz orqasidan baqirdiki",
+   "duzeltme": "Shunda aʼrobli paygʻambarimiz orqasidan baqirdiki"
+  },
+  {
+   "bas": 48.02,
+   "son": 51.4,
+   "metin": "Ota olasanmi, omaysanmos, sen tezra og'almasam sotaman, dedi",
+   "duzeltme": "Ota olasanmi omaysanmos sen tezra ogʻalmasam sotaman dedi"
+  },
+  {
+   "bas": 51.4,
+   "son": 55.04,
+   "metin": "Keyin Payg'ambarimiz alayhissalom to'xtadilar-da, qarandilarki",
+   "duzeltme": "Key payg'ambarmiz alashidan toʻxtadilar-da qarandilarki"
+  },
+  {
+   "bas": 55.04,
+   "son": 57.76,
+   "metin": "Qani kulib sotasa, menga sotding-ku, uni dedi",
+   "duzeltme": "Qani kulib sotasa menga sotding-ku uni dedi"
+  },
+  {
+   "bas": 57.76,
+   "son": 57.86,
+   "metin": "Dedi, Aʼrobiya sotganimi yo'q, dedi",
+   "duzeltme": "Dedi Aʼrobiya sotganimi yoʼq dedi"
+  },
+  {
+   "bas": 57.86,
+   "son": 87.68,
+   "metin": "Sotding dedi Sotganim yoq dedi Shunday tortishyaptilar Sahabilari hayron Endi sahabila biladiki rostida yuron gapirmiydi-ku Qaynon shu yerda Avrobiy sotdi bayboga dedi Taʼgambarimiz pulini berishi kerak qarasaki yangi mushtarlar keldi koʻproq pul beraman deyapti tolayapti mana Keyin Avrobiya aytdiki Bumasam guvoh korsatgani guvhim bormi dedi Otdim men senga sotganibga dedi Taygambarnizdan o'ylanib qoldi Yo'qki guvho",
+   "k": [
+    [
+     "Sotding",
+     57.86,
+     58.78,
+     0.818
+    ],
+    [
+     "dedi",
+     58.78,
+     58.96,
+     0.966
+    ],
+    [
+     "Sotganim",
+     58.96,
+     59.56,
+     0.951
+    ],
+    [
+     "yoq",
+     59.56,
+     59.8,
+     0.941
+    ],
+    [
+     "dedi",
+     59.8,
+     59.94,
+     0.999
+    ],
+    [
+     "Shunday",
+     59.94,
+     61.02,
+     0.887
+    ],
+    [
+     "tortishyaptilar",
+     61.02,
+     61.76,
+     0.776
+    ],
+    [
+     "Sahabilari",
+     61.76,
+     62.66,
+     0.79
+    ],
+    [
+     "hayron",
+     62.66,
+     63.0,
+     0.989
+    ],
+    [
+     "Endi",
+     63.0,
+     63.66,
+     0.929
+    ],
+    [
+     "sahabila",
+     63.66,
+     64.44,
+     0.737
+    ],
+    [
+     "biladiki",
+     64.44,
+     64.78,
+     0.954
+    ],
+    [
+     "rostida",
+     64.78,
+     65.2,
+     0.728
+    ],
+    [
+     "yuron",
+     65.2,
+     65.4,
+     0.614
+    ],
+    [
+     "gapirmiydi",
+     65.4,
+     65.92,
+     0.666
+    ],
+    [
+     "-ku",
+     65.92,
+     66.12,
+     0.992
+    ],
+    [
+     "Qaynon",
+     66.12,
+     67.56,
+     0.752
+    ],
+    [
+     "shu",
+     67.56,
+     67.74,
+     0.964
+    ],
+    [
+     "yerda",
+     67.74,
+     67.94,
+     0.988
+    ],
+    [
+     "Avrobiy",
+     67.94,
+     68.42,
+     0.81
+    ],
+    [
+     "sotdi",
+     68.42,
+     68.82,
+     0.986
+    ],
+    [
+     "bayboga",
+     68.82,
+     70.36,
+     0.554
+    ],
+    [
+     "dedi",
+     70.36,
+     70.64,
+     1.0
+    ],
+    [
+     "Taʼgambarimiz",
+     70.64,
+     71.68,
+     0.525
+    ],
+    [
+     "pulini",
+     71.68,
+     71.94,
+     0.999
+    ],
+    [
+     "berishi",
+     71.94,
+     72.26,
+     0.558
+    ],
+    [
+     "kerak",
+     72.26,
+     72.6,
+     1.0
+    ],
+    [
+     "qarasaki",
+     72.6,
+     73.56,
+     0.594
+    ],
+    [
+     "yangi",
+     73.56,
+     73.98,
+     1.0
+    ],
+    [
+     "mushtarlar",
+     73.98,
+     74.3,
+     0.981
+    ],
+    [
+     "keldi",
+     74.3,
+     74.68,
+     0.918
+    ],
+    [
+     "koʻproq",
+     74.68,
+     75.12,
+     0.906
+    ],
+    [
+     "pul",
+     75.12,
+     75.24,
+     1.0
+    ],
+    [
+     "beraman",
+     75.24,
+     75.58,
+     0.95
+    ],
+    [
+     "deyapti",
+     75.58,
+     76.08,
+     0.999
+    ],
+    [
+     "tolayapti",
+     76.08,
+     76.84,
+     0.804
+    ],
+    [
+     "mana",
+     76.84,
+     76.96,
+     0.926
+    ],
+    [
+     "Keyin",
+     76.96,
+     77.92,
+     0.748
+    ],
+    [
+     "Avrobiya",
+     77.92,
+     78.42,
+     0.674
+    ],
+    [
+     "aytdiki",
+     78.42,
+     78.68,
+     0.667
+    ],
+    [
+     "Bumasam",
+     78.68,
+     79.78,
+     0.609
+    ],
+    [
+     "guvoh",
+     79.78,
+     80.66,
+     0.995
+    ],
+    [
+     "korsatgani",
+     80.66,
+     81.42,
+     0.662
+    ],
+    [
+     "guvhim",
+     81.42,
+     81.86,
+     0.725
+    ],
+    [
+     "bormi",
+     81.86,
+     82.24,
+     0.999
+    ],
+    [
+     "dedi",
+     82.24,
+     82.28,
+     0.998
+    ],
+    [
+     "Otdim",
+     82.28,
+     83.54,
+     0.92
+    ],
+    [
+     "men",
+     83.54,
+     83.68,
+     0.979
+    ],
+    [
+     "senga",
+     83.68,
+     83.92,
+     0.996
+    ],
+    [
+     "sotganibga",
+     83.92,
+     84.62,
+     0.795
+    ],
+    [
+     "dedi",
+     84.62,
+     84.76,
+     0.999
+    ],
+    [
+     "Taygambarnizdan",
+     84.76,
+     86.22,
+     0.764
+    ],
+    [
+     "o",
+     86.22,
+     86.28,
+     0.997
+    ],
+    [
+     "'ylanib",
+     86.28,
+     86.6,
+     0.669
+    ],
+    [
+     "qoldi",
+     86.6,
+     86.88,
+     0.767
+    ],
+    [
+     "Yo",
+     86.88,
+     87.06,
+     0.212
+    ],
+    [
+     "'qki",
+     87.06,
+     87.32,
+     0.862
+    ],
+    [
+     "guvho",
+     87.32,
+     87.68,
+     0.665
+    ]
+   ]
+  },
+  {
+   "bas": 88.34,
+   "son": 90.48,
+   "metin": "Faqat ikkalasini ortasida bo'lgan narsa",
+   "duzeltme": "Faqat ikkalasini ortasida boʻlgan narsa"
+  },
+  {
+   "bas": 91.54,
+   "son": 93.28,
+   "metin": "Sohamalanam hayram bo'lib turibdi",
+   "duzeltme": "Sohamalanam hayram boʼlib turibdi"
+  },
+  {
+   "bas": 93.28,
+   "son": 95.78,
+   "metin": "Shunda Huzay Farod yana paytdilar-ki",
+   "k": [
+    [
+     "Farod",
+     93.28,
+     93.62,
+     0.501
+    ],
+    [
+     "yana",
+     93.62,
+     93.8,
+     0.671
+    ],
+    [
+     "paytdilar",
+     93.8,
+     94.22,
+     0.83
+    ],
+    [
+     "-kiYa",
+     94.22,
+     95.2,
+     0.677
+    ],
+    [
+     "Rasulam",
+     95.2,
+     95.64,
+     0.839
+    ],
+    [
+     "men",
+     95.64,
+     95.78,
+     0.997
+    ]
+   ]
+  },
+  {
+   "bas": 95.78,
+   "son": 98.28,
+   "metin": "Ya Rasulam, men guvoh bo'rlamandimlar",
+   "duzeltme": "Ya Rasulam men guvoh boʳlamandimlar"
+  },
+  {
+   "bas": 98.28,
+   "son": 106.18,
+   "metin": "كما أنني أشهد أنك قد باعته حقيقة من سوء 60 ويالي 100 يمين يوحل برمان",
+   "arapca": true
+  },
+  {
+   "bas": 106.18,
+   "son": 114.28,
+   "metin": "Fa aqbalan Nabiy silasidami alahusaymi arabidan oldin, Payg'ambarimiz xuzaybaga qaradilar-da",
+   "duzeltme": "Fa aqbalan Nabiy silasidami alahusaymi arabidan oldin Paygʻambarimiz xuzaybaga qaradilar-da"
+  },
+  {
+   "bas": 114.28,
+   "son": 115.6,
+   "metin": "fa qola bima tashhadu",
+   "k": [
+    [
+     "bilan",
+     114.28,
+     114.6,
+     0.998
+    ],
+    [
+     "sen",
+     114.6,
+     114.72,
+     0.978
+    ],
+    [
+     "guvohlik",
+     114.72,
+     115.26,
+     0.749
+    ],
+    [
+     "berasan",
+     115.26,
+     115.6,
+     0.998
+    ]
+   ]
+  },
+  {
+   "bas": 115.6,
+   "son": 115.82,
+   "metin": "Nima bilan sen guvohlik berasan, dedi",
+   "duzeltme": "Nima bilan sen guvohlik berasan dedi"
+  },
+  {
+   "bas": 115.82,
+   "son": 118.82,
+   "metin": "Guvohmasidingizning yog'iding-ku",
+   "k": [
+    [
+     "Guvohmasidingizning",
+     115.82,
+     117.74,
+     0.792
+    ],
+    [
+     "yog",
+     117.74,
+     117.94,
+     0.281
+    ],
+    [
+     "'iding",
+     117.94,
+     118.16,
+     0.81
+    ],
+    [
+     "-kuAʼrobiydan",
+     118.16,
+     118.82,
+     0.734
+    ]
+   ]
+  },
+  {
+   "bas": 119.76,
+   "son": 121.32,
+   "metin": "Aʼrobiydan oldin aytadi",
+   "k": [
+    [
+     "oldin",
+     119.76,
+     120.06,
+     0.656
+    ],
+    [
+     "aytadiIslomda",
+     120.06,
+     120.84,
+     0.779
+    ],
+    [
+     "adolatini",
+     120.84,
+     121.32,
+     0.987
+    ]
+   ]
+  },
+  {
+   "bas": 121.32,
+   "son": 123.12,
+   "metin": "Islomda adolatini qarang",
+   "k": [
+    [
+     "qarangaʼrobiya",
+     121.32,
+     122.86,
+     0.576
+    ],
+    [
+     "oldina",
+     122.86,
+     123.12,
+     0.506
+    ]
+   ]
+  },
+  {
+   "bas": 123.12,
+   "son": 125.72,
+   "metin": "aʼrobiya oldin aytmayapti",
+   "duzeltme": "aʼrobiya oldina aytmayapti"
+  },
+  {
+   "bas": 125.72,
+   "son": 128.36,
+   "metin": "Ha, Paygʻambarlarimiz tarafini oylayapsalar-da",
+   "duzeltme": "Ha Paygambarlarimiz tarafini oylayapsalar-da"
+  },
+  {
+   "bas": 128.36,
+   "son": 132.06,
+   "metin": "Ustozni tarafini olayapsilar-da demayapti Aʼromiy",
+   "k": [
+    [
+     "-da",
+     128.36,
+     128.56,
+     0.991
+    ],
+    [
+     "demayapti",
+     128.56,
+     129.04,
+     0.905
+    ],
+    [
+     "Aʼromiyunga",
+     129.04,
+     129.96,
+     0.736
+    ],
+    [
+     "holiyat",
+     129.96,
+     130.3,
+     0.893
+    ],
+    [
+     "qo'madiPaygambamni",
+     130.3,
+     132.06,
+     0.769
+    ]
+   ]
+  },
+  {
+   "bas": 132.06,
+   "son": 133.28,
+   "metin": "unga holiyat qoʻmadi",
+   "duzeltme": "unga holiyat qo'madi"
+  },
+  {
+   "bas": 133.28,
+   "son": 136.28,
+   "metin": "Paygʻambamni soʻrayapti",
+   "duzeltme": "Paygambamni so'rayapti"
+  },
+  {
+   "bas": 136.28,
+   "son": 141.9,
+   "metin": "قَالَ بِتَسْتِقِي كَيَا رَسُولَ اللَّهُ تَسْتِقِينَ بِلَنْدِيَا",
+   "arapca": true
+  },
+  {
+   "bas": 141.9,
+   "son": 143.94,
+   "metin": "qola bitasdiqi kaga Rasululloh",
+   "duzeltme": "qola bitasdiqi kaga Rasulalloh"
+  },
+  {
+   "bas": 143.94,
+   "son": 144.32,
+   "metin": "Tasdiqim bilan deyapti",
+   "duzeltme": "Tasdigim bilan deyapti"
+  },
+  {
+   "bas": 142.82,
+   "son": 144.82,
+   "metin": "Siz tasdiq kirishniksidan deyap"
+  },
+  {
+   "bas": 144.72,
+   "son": 152.86,
+   "metin": "Yana bu sohoba entertiki ozi berdi, ayni siz meni tasdiq qilasiz guvohligimi? Shundan men guvoh boʻlamandayapti. Men guvohmas edim, derdi",
+   "duzeltme": "Yana bu sohoba entertiki ozi berdi ayni siz meni tasdiq qilasiz guvohligimi shundan men guvohn boʻlamandayapti Men guvofmas edim derdi"
+  },
+  {
+   "bas": 153.68,
+   "son": 157.0,
+   "metin": "Meni guvohligini tasdiq olasiz? Sizga guvoh boʻlamandiyapti",
+   "duzeltme": "Meni guvohligini tasdiqulasiz sizga guvon boʼlamandiyapti"
+  },
+  {
+   "bas": 157.0,
+   "son": 164.54,
+   "metin": "Va yana sohabalar hammasi ham biladiki Rasulullo yolgʻonpirmiydi, lekin bu jasodatni qilishalmadi",
+   "duzeltme": "Va yana sohabalar hammasi ham biladiki Rasulullo yolgongapirmiydi lekin bu jasodatni qilishalmadi"
+  },
+  {
+   "bas": 165.08,
+   "son": 168.98,
+   "metin": "Yolgʻon boʻʼ qolar mikda oʻylashdi-da. Lekin yolgʻon boʻlmas edi, bunday holatda. Tushuntizmi?",
+   "duzeltme": "Yolgon boʙ qolar mikrda o'ylashdi-da Lekin yolgon bo'lmas edi bunday holatda Tushuntizmi"
+  },
+  {
+   "bas": 169.64,
+   "son": 181.54,
+   "metin": "Chunki siz berida Rasululloning haqligiga toʻgʻri gapirishligiga azmagandir otdi, deb yolgʻon gapirmasligiga guvohlik boʻlaysiz-da. Osha muomalani ustidan bomarishsiz",
+   "duzeltme": "Chunki siz berida Rasululloning haqligiga togri gapirishligiga azmagandir otdi deb yalgon gapirmasligiga guvohlik bolyapsiz-da osha muomalani ustidan bomarishsiz"
+  },
+  {
+   "bas": 182.08,
+   "son": 185.86,
+   "metin": "Aʼrom ayb derdiki, shuni sotmaganligingga kim guvoh boʻladi? Deyap qiling",
+   "duzeltme": "Arom ayb derdiki shuni sotmaganligingga kim guvoh boladi deyap qiling"
+  },
+  {
+   "bas": 187.8,
+   "son": 193.56,
+   "metin": "yani suni sotvolayib turganligimda, ustimizda turgan odam bormi? Demayapti Aʼromiy. Gapga diqqat qiling-da",
+   "duzeltme": "yani suni sotvolayib turganligimda ustimizda turgan odam bormi demayapti aromiy Gapga diqqat qiling-da"
+  },
+  {
+   "bas": 193.56,
+   "son": 199.92,
+   "metin": "seni sotvoganligingga kim guvoh boʻladi? Desa Xuzaym aytdi: ki men guvoh boʻlaman, dedi",
+   "duzeltme": "seni sotvoganligingga kim guvoh boladi desa Xuzaym aytdi ki men guvohn boʻlaman dedi"
+  },
+  {
+   "bas": 199.92,
+   "son": 202.66,
+   "metin": "Rasullar sotvu oldim deyaptimi? Sotuvagan deyapti",
+   "duzeltme": "Rasullar sotvu oldim deyaptimi sotuvagan deyapti"
+  },
+  {
+   "bas": 202.66,
+   "son": 223.54,
+   "metin": "Va yana sohabalar Xuzajmani eng katta dalili, shuki biz gʻaybiy masalada Alloh taʼloni koʻrmasdan jannati koʻrmasda, jahannamni koʻrmasdan, torozini koʻrmas, tan siroti koʻrmas",
+   "duzeltme": "Va yana sohabalar Xuzajmani eng katta dalili shuki biz gʻaybiy masalada Alloh taʼloni koʻrmasdan jannati koʼrmasda jahannamni koʳramasdan torozini koʙramas tan siroti koʚrmas"
+  },
+  {
+   "bas": 223.54,
+   "son": 230.7,
+   "metin": "اشتركوا في القناة",
+   "arapca": true
+  },
+  {
+   "bas": 230.7,
+   "son": 236.3,
+   "metin": "Sahoba xato qilinadi, qaydan jurat qildi? Jasorat qili, fazilatga oldi",
+   "duzeltme": "Sahoba xato qilinadi qaydan jurat qildi jasorat qili fazilatga oldi"
+  },
+  {
+   "bas": 236.3,
+   "son": 241.54,
+   "metin": "فجعل رسول الله صلى الله عليه وسلم شهادة خوزهم بشهادة رجل عيني",
+   "arapca": true
+  },
+  {
+   "bas": 242.82,
+   "son": 248.3,
+   "metin": "Taygambarimizda Rasululloh huzaymani guvohligini ikkita odamda guvohligiga barobar bo'ldinglar",
+   "duzeltme": "Taygambarimizda Rasulallah huzaymani guvohligini ikkita odamda guvoyligiga barobar hid bolinglar"
+  },
+  {
+   "bas": 248.3,
+   "son": 250.96,
+   "metin": "Bilasan, Islomda bir masala bo'lsa, ikkiti guvoh bo'lishlik kerak",
+   "duzeltme": "Bilasalan Islomda bir masala boʼlsa ikkiti guvon boʳlishlik kerak"
+  },
+  {
+   "bas": 250.96,
+   "son": 252.64,
+   "metin": "Huzayma ko'rsa, bitta o'zi guvohi ketagora uradi",
+   "duzeltme": "Huzayma koʻrsa bitta oʻzi guvoni ketagora uradi"
+  },
+  {
+   "bas": 253.54,
+   "son": 256.88,
+   "metin": "Uning fazilatli sahobalardan bittasiga aylandi",
+   "k": [
+    [
+     "Uning",
+     253.54,
+     253.54,
+     0.582
+    ],
+    [
+     "fazilatli",
+     253.54,
+     254.1,
+     0.908
+    ],
+    [
+     "sahobalardan",
+     254.1,
+     254.66,
+     0.578
+    ],
+    [
+     "bittasiga",
+     254.66,
+     255.14,
+     0.822
+    ],
+    [
+     "aylandiQiyomatgacha",
+     255.14,
+     256.88,
+     0.84
+    ]
+   ]
+  },
+  {
+   "bas": 256.88,
+   "son": 259.06,
+   "metin": "Qiyomatgacha hech kim kim bo'sa bo'sin",
+   "duzeltme": "Qiyomatgacha hech kim kim boʻsa boʼsin"
+  },
+  {
+   "bas": 259.06,
+   "son": 263.92,
+   "metin": "Agar Abu Hanifa bir masalaga guvoh bo'lmagan desa yetme edi, yana bitasi bo'rsin deydi",
+   "duzeltme": "Agar Abu Hanifa bir masalaga guvoh bolaman desa yetme edi yana bitasi boʳsin deydi"
+  },
+  {
+   "bas": 263.92,
+   "son": 265.94,
+   "metin": "Ikki kishi bo'lish kerak",
+   "duzeltme": "Ikki kishi boʙlish kerak"
+  },
+  {
+   "bas": 265.94,
+   "son": 269.7,
+   "metin": "Imom Buxoriy agar guvoh bo'lmagan dese, yana vitasi bo'shin deydi",
+   "duzeltme": "Imom Buxoriy agar guvah bolaman dese yana vitasi bo'shin deydi"
+  },
+  {
+   "bas": 269.7,
+   "son": 274.06,
+   "metin": "Ammo huzayma esa boshqa guvohni ko'rishga hojati yo'q",
+   "duzeltme": "Ammo huzaymak esa boshqa guvohnika hojati yoʻq"
+  },
+  {
+   "bas": 274.06,
+   "son": 277.08,
+   "metin": "Bitta o'zi ikkita erkada uni ko'tib ketuvradi",
+   "duzeltme": "Bitta oʻzi ikkita erkada uni koʻtib ketovradi"
+  },
+  {
+   "bas": 277.08,
+   "son": 279.62,
+   "metin": "Mana bu fazilati darajani hosil qilyapti",
+   "k": [
+    [
+     "hosil",
+     277.08,
+     277.46,
+     0.999
+    ],
+    [
+     "qilyaptiQariyam",
+     277.46,
+     278.72,
+     0.726
+    ],
+    [
+     "bu",
+     278.72,
+     278.78,
+     0.479
+    ],
+    [
+     "hadislarda",
+     278.78,
+     279.32,
+     0.893
+    ],
+    [
+     "juda",
+     279.32,
+     279.62,
+     0.979
+    ]
+   ]
+  },
+  {
+   "bas": 279.62,
+   "son": 280.48,
+   "metin": "Qariyam bu hadislarda juda ko'p masalalarni bor",
+   "duzeltme": "Qariyam bu hadislarda juda koʼp masalalarni bor"
+  },
+  {
+   "bas": 280.48,
+   "son": 284.4,
+   "metin": "U masalaga kirib kelishdi, ya hadis tasbiрга allanib ketadi",
+   "duzeltme": "U masalaga kirib kelishdi-ya hadis tasbirga allanib ketadi"
+  },
+  {
+   "bas": 284.4,
+   "son": 286.92,
+   "metin": "Mana shu hadisda uni farz nasligi ma'lum bo'layapti",
+   "duzeltme": "Mana shu hadisda uni farz nasligi ma'lum bolayapti"
+  },
+  {
+   "bas": 286.92,
+   "son": 290.08,
+   "metin": "Farz bo'sa Rosullar tarbiya qilmasmidi-ku to'limi",
+   "duzeltme": "Farz busa Rosullar tarb qilmasmidi-ku to'limi"
+  },
+  {
+   "bas": 290.08,
+   "son": 291.58,
+   "metin": "Avrobi yagayotadigan to'tabti",
+   "k": [
+    [
+     "yagayotadigan",
+     290.08,
+     290.56,
+     0.518
+    ],
+    [
+     "to'tabtiSahobilar",
+     290.56,
+     291.58,
+     0.751
+    ]
+   ]
+  },
+  {
+   "bas": 291.58,
+   "son": 293.8,
+   "metin": "Sahobilar chaqirardi ikkitasini",
+   "k": [
+    [
+     "chaqirardi",
+     291.58,
+     292.0,
+     0.658
+    ],
+    [
+     "ikkitasiniGuvoh",
+     292.0,
+     293.4,
+     0.865
+    ],
+    [
+     "boʻylashuvi",
+     293.4,
+     293.8,
+     0.744
+    ]
+   ]
+  },
+  {
+   "bas": 293.8,
+   "son": 298.02,
+   "metin": "Guvoh bo'yashuvi otdimga olibman, mana shunchaki oldim",
+   "duzeltme": "Guvoh boʻylashuvi otdimga olyapman mana shunchaki oldim"
+  },
+  {
+   "bas": 298.02,
+   "son": 298.76,
+   "metin": "Avrobiyam berdim deydi",
+   "k": [
+    [
+     "boʼydilar",
+     298.02,
+     298.36,
+     0.628
+    ],
+    [
+     "aytsa",
+     298.36,
+     298.56,
+     0.595
+    ],
+    [
+     "ham",
+     298.56,
+     298.76,
+     0.093
+    ]
+   ]
+  },
+  {
+   "bas": 298.76,
+   "son": 304.26,
+   "metin": "Guvohn bo'ydilar, aytsa ham men pullab kelib emassam deradi, u detinmadi",
+   "duzeltme": "Guvohn boʼydilar aytsa ham men pullab kelib emassam deradi u detinmadi"
+  },
+  {
+   "bas": 304.26,
+   "son": 309.18,
+   "metin": "Shundan ma'lum bo'ldiki farz nasb kam",
+   "duzeltme": "Shundan ma'łum bolaydiki farz nasa kam"
+  },
+  {
+   "bas": 309.18,
+   "son": 310.16,
+   "metin": "Lekin guvoh qilishligi yaxshiydikan, afzal edikanki",
+   "duzeltme": "Lekin guvoh qilishligi yaxshiydikan afzal edikanki"
+  },
+  {
+   "bas": 310.48,
+   "son": 312.8,
+   "metin": "inkor qilinmas edi",
+   "k": [
+    [
+     "inkor",
+     310.48,
+     311.18,
+     0.655
+    ],
+    [
+     "qilinmas",
+     311.18,
+     311.58,
+     0.99
+    ],
+    [
+     "ediChunki",
+     311.58,
+     312.8,
+     0.662
+    ]
+   ]
+  },
+  {
+   "bas": 312.8,
+   "son": 314.76,
+   "metin": "Chunki zim Rasulloniyam boshiga keldi, bunarsa",
+   "duzeltme": "Chunki zim Rasulloniyam boshiga keldi bunarsa"
+  },
+  {
+   "bas": 316.02,
+   "son": 317.72,
+   "metin": "Givoh qo'im qilmadilar, yozmadilar",
+   "duzeltme": "Givoh qoim qilmadilar yozmadilar"
+  },
+  {
+   "bas": 318.34,
+   "son": 321.18,
+   "metin": "Avrobi inkor qiltiribdi",
+   "k": [
+    [
+     "inkor",
+     318.34,
+     318.7,
+     0.553
+    ],
+    [
+     "qiltiribdiYoq",
+     318.7,
+     320.44,
+     0.885
+    ],
+    [
+     "deyaptiKani",
+     320.44,
+     321.18,
+     0.857
+    ]
+   ]
+  },
+  {
+   "bas": 321.18,
+   "son": 322.08,
+   "metin": "Yoq deyapti",
+   "k": [
+    [
+     "Rosullon",
+     321.18,
+     321.62,
+     0.683
+    ],
+    [
+     "yomonchaga",
+     321.62,
+     322.08,
+     0.736
+    ]
+   ]
+  },
+  {
+   "bas": 322.08,
+   "son": 324.58,
+   "metin": "Kani Rosullon yomonchaga chiqarayapti-da",
+   "k": [
+    [
+     "chiqarayapti",
+     322.08,
+     322.62,
+     0.885
+    ],
+    [
+     "-daPayg",
+     322.62,
+     323.68,
+     0.83
+    ],
+    [
+     "'indomiz",
+     323.68,
+     324.12,
+     0.516
+    ],
+    [
+     "alayhissalomga",
+     324.12,
+     324.58,
+     0.621
+    ]
+   ]
+  },
+  {
+   "bas": 324.58,
+   "son": 327.14,
+   "metin": "Payg'indomiz alayhissalomga aytadi ki",
+   "k": [
+    [
+     "aytadi",
+     324.58,
+     324.82,
+     0.733
+    ],
+    [
+     "kiMen",
+     324.82,
+     325.14,
+     0.209
+    ],
+    [
+     "sotmoldim",
+     325.14,
+     325.96,
+     0.812
+    ],
+    [
+     "deyapti",
+     325.96,
+     326.28,
+     0.515
+    ],
+    [
+     "va",
+     326.28,
+     326.36,
+     0.703
+    ],
+    [
+     "tepdiSotmoganing",
+     326.36,
+     327.14,
+     0.747
+    ]
+   ]
+  },
+  {
+   "bas": 327.14,
+   "son": 329.94,
+   "metin": "Men sotmoldim deyapti va tepdi",
+   "k": [
+    [
+     "yoq",
+     327.14,
+     327.4,
+     0.989
+    ],
+    [
+     "deydiSenga",
+     327.4,
+     328.28,
+     0.74
+    ],
+    [
+     "sotganim",
+     328.28,
+     328.76,
+     0.999
+    ],
+    [
+     "yo",
+     328.76,
+     328.86,
+     0.985
+    ],
+    [
+     "hali",
+     328.86,
+     329.06,
+     0.953
+    ],
+    [
+     "deyapsiNima",
+     329.06,
+     329.94,
+     0.651
+    ]
+   ]
+  },
+  {
+   "bas": 329.94,
+   "son": 332.42,
+   "metin": "Sotmoganing yoq deydi",
+   "k": [
+    [
+     "kaltak",
+     329.94,
+     330.48,
+     0.301
+    ],
+    [
+     "sotmoqchi",
+     330.48,
+     331.06,
+     0.85
+    ],
+    [
+     "-daDemak",
+     331.06,
+     332.42,
+     0.934
+    ]
+   ]
+  },
+  {
+   "bas": 332.42,
+   "son": 335.06,
+   "metin": "Senga sotganim yo hali deyapsi",
+   "k": [
+    [
+     "Rossulloniya",
+     332.42,
+     332.98,
+     0.524
+    ],
+    [
+     "boshigachalik",
+     332.98,
+     333.56,
+     0.538
+    ],
+    [
+     "erdi",
+     333.56,
+     333.76,
+     0.655
+    ],
+    [
+     "buIslamagan",
+     333.76,
+     335.06,
+     0.777
+    ]
+   ]
+  },
+  {
+   "bas": 335.06,
+   "son": 337.54,
+   "metin": "Nima kaltak sotmoqchi-da",
+   "k": [
+    [
+     "birortasiga",
+     335.06,
+     335.72,
+     0.979
+    ],
+    [
+     "ishalib",
+     335.72,
+     336.78,
+     0.885
+    ],
+    [
+     "soddaliq",
+     336.78,
+     337.3,
+     0.776
+    ],
+    [
+     "qilib",
+     337.3,
+     337.54,
+     0.835
+    ]
+   ]
+  },
+  {
+   "bas": 331.36,
+   "son": 334.12,
+   "metin": "Demak Rossulloniya boshigachalik erdi bu"
+  },
+  {
+   "bas": 334.12,
+   "son": 337.62,
+   "metin": "Islamagan birortasiga ishalib soddaliq qilib"
+  },
+  {
+   "bas": 337.54,
+   "son": 345.54,
+   "metin": "Yoki shoshilib yozmasdan guvohli qoyim qilmasdan, tijoratqisizni unsiz inkor qilsa, mana sunnat boshi zil o'tayapti",
+   "duzeltme": "Yoki shoshilib yozmasdan guvohli qoyim qilmasdan tijoratqisizni unsiz inkor qilsa mana sunnat boshi zil oʻtayapti"
+  },
+  {
+   "bas": 346.1,
+   "son": 352.64,
+   "metin": "Ammo har kuni bo'mas, har kunimsa sunnat bo'ymaydi, zillat bo'ladi, xorlik bo'ladi, ahmoqlik bo'ladi, zohirlik bo'ldi",
+   "duzeltme": "Ammo har kuni boʻmas har kunimsa sunnat boʼmaydi zillat boladi xorlik boʳladi ahmoqlik bo'ladi zohirlik boʙladi"
+  },
+  {
+   "bas": 353.64,
+   "son": 357.28,
+   "metin": "Bazan bo'lishi mumkin, qari Rasulullani boshiga keldi",
+   "duzeltme": "Bazan boʲlishi mumkin qari Rasulullani bosiga keldi"
+  },
+  {
+   "bas": 357.28,
+   "son": 360.54,
+   "metin": "Amb osha kayfiyati xatoligini samarasi osha holatda ko'rindi",
+   "duzeltme": "Amb osha kayfiyati xatoligini samarasi osha holatda koʻrindi"
+  },
+  {
+   "bas": 361.32,
+   "son": 365.14,
+   "metin": "Rasulonish haliga munosib bo'lmagan bir muomala qilinayapti",
+   "duzeltme": "Rasulonish haliga munosib boʋmagan bir muomala qilinyapti"
+  },
+  {
+   "bas": 365.14,
+   "son": 365.82,
+   "metin": "Shu holatga tushmasligi uchun",
+   "duzeltme": "Shu holatga tushmasligi shu"
+  },
+  {
+   "bas": 365.82,
+   "son": 373.82,
+   "metin": "Yana Rasulullodek Zot shu holatga tushib qolayapti, garchi Siz ham shu holatga tushishingiz mumkin, sizga yaqin zo'rmat qilinishi mumkin",
+   "duzeltme": "Yana Rasulullodek Zot shu holatga tushib qolyapti gamlasa Sizam shu hoʻlatga tushingiz mumkin sizgayap zogʻmat qilinishi mumkin"
+  },
+  {
+   "bas": 374.42,
+   "son": 381.9,
+   "metin": "Payg'mabarimiz endi Allatola o'zi himoya qildi, maslahat olib ketdi, ama sizi kim himoya qilayapti",
+   "duzeltme": "Paygambarimiz endi Allatala oʻzi himoya qildi masalah olib ketdi ama sizi kim himoyaqlading"
+  },
+  {
+   "bas": 381.9,
+   "son": 388.86,
+   "metin": "Sizga kim ishonadik, kimga ishonadirsiz, shuning uchun yozib qo'yishlik kerak, guvoh qo'yishlik kerak",
+   "duzeltme": "Sizga kimi ishonadik kimga ishontirasiz shuning uchun yozib qoʻyishlik kerak guvoh qoyim qilişlik keraki"
+  },
+  {
+   "bas": 388.86,
+   "son": 393.16,
+   "metin": "نصحيح أحمد بن حنبل رواد كريش كان صحيح حدثتون يعني مشهور حدث لنا",
+   "arapca": true
+  }
+ ],
+ "duzeltme": {
+  "kaynak_surum": "",
+  "model": "qwen3.5-4b",
+  "degisen": 58,
+  "korunan": 2
+ }
+}
