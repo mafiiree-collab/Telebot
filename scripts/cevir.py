@@ -231,7 +231,7 @@ def dil_olasiligi(model, ses, dil):
         return 0.0, 1.0
 
 
-def ayetleri_isle(model, ses, parcalar, dil, il=None):
+def ayetleri_isle(model, ses, parcalar, dil, il=None, lid=None):
     """Konuşmanın içindeki Arapça okuyuşu bulur; Kur'an ise gerçek ayet metniyle değiştirir."""
     if not parcalar:
         return parcalar
@@ -260,12 +260,13 @@ def ayetleri_isle(model, ses, parcalar, dil, il=None):
         if any(suphe[i:j + 1]):
             p_ar, p_dil = 1.0, 0.0
         else:
-            p_ar, p_dil = dil_olasiligi(model, kes(parcalar[i]["bas"], parcalar[j]["son"]), dil)
+            # hızlı ön tarama küçük modelle; şüpheli pencereler aşağıda büyük modelle kesinleşir
+            p_ar, p_dil = dil_olasiligi(lid or model, kes(parcalar[i]["bas"], parcalar[j]["son"]), dil)
         if p_ar >= 0.1 or (p_ar >= 0.05 and p_ar > p_dil * 0.4):
             for k in range(i, j + 1):
                 x = parcalar[k]
                 if x["son"] - x["bas"] >= 1.0 and not arapca[k]:
-                    a_, d_ = dil_olasiligi(model, kes(x["bas"], x["son"]), dil)
+                    a_, d_ = dil_olasiligi(model, kes(x["bas"], x["son"]), dil)  # kesin karar büyük modelle
                     arapca[k] = a_ > d_ and a_ >= 0.3  # başka bir dil sanılan konuşma Arapça sayılmasın
         i = j + 1
 
@@ -517,7 +518,7 @@ def _calis(a, il, onceki):
             yarim_kaydet(a, baslik, dil, parcalar, sure_sn, sure_sn, "otomatik", onceki, ceviri_bitti=True)
             return
         il.guncelle("ayetler aranıyor", 90, zorla=True)
-        parcalar = ayetleri_isle(modeller.ayet_modeli(a.model), ses, parcalar, dil, il)
+        parcalar = ayetleri_isle(modeller.ayet_modeli(a.model), ses, parcalar, dil, il, lid=modeller.dil_ayirici())
         il.guncelle("kaydediliyor", 99, zorla=True)
 
     if a.parca is not None:  # parça işi: birleştirilmek üzere ham sonuç yazılır

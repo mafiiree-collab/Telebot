@@ -173,5 +173,15 @@ def ayet_modeli(anahtar):
     return yukle(anahtar) if anahtar in GENEL_WHISPER else yardimci()
 
 
+def dil_ayirici():
+    """Arapça okuyuşu konuşmadan ayırmak için hızlı model (Whisper small; large-v3'ten ~8 kat hızlı).
+    Ses dilini tanımak, yazıya dökmekten çok daha kolaydır; small bu iş için yeterli."""
+    try:
+        return yukle("small")
+    except Exception as e:
+        print("Hızlı dil modeli yüklenemedi, büyük model kullanılacak:", e)
+        return None
+
+
 def tek_dil(anahtar):
     return TANIM.get(anahtar, {}).get("tek_dil")
