@@ -16,3 +16,6 @@ hoca: Abdulloh domla
 
 hoca: Telegram
 1 Муқаддима | tg://1879355078/7
+
+hoca: Bohodir
+1 Муқаддима | tg://1879355078/13
