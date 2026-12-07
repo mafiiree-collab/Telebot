@@ -1,1 +1,20 @@
-[]
+[
+ {
+  "id": "e1fdf675bf",
+  "surum": "",
+  "model": "large-v3",
+  "baslik": "1 Муқаддима",
+  "hoca": "Telegram",
+  "kaynak": "tg://1879355078/7",
+  "dil": "tr",
+  "sure_sn": 858.1,
+  "tarih": "2026-12-07",
+  "ses_dosyasi": "e1fdf675bf.m4a",
+  "temizlendi": false,
+  "parca_sayisi": 355,
+  "json": "metinler/Telegram/1 Муқаддима [e1fdf675bf].json",
+  "txt": "metinler/Telegram/1 Муқаддима [e1fdf675bf].txt",
+  "boyut": 119984,
+  "boyut_txt": 12163
+ }
+]
