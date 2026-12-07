@@ -10,5 +10,11 @@
   "imza": "faf65a8003f0",
   "n": 18,
   "model": "Xenova/multilingual-e5-small"
+ },
+ "f93c916e3e": {
+  "surum": "",
+  "imza": "4af42a0d0599",
+  "n": 10,
+  "model": "Xenova/multilingual-e5-small"
  }
 }

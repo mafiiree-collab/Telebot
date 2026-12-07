@@ -1,0 +1,27 @@
+{
+ "id": "f93c916e3e",
+ "surum": "",
+ "imza": "4af42a0d0599",
+ "tarih": "2026-12-07",
+ "model": "qwen3.5-4b",
+ "ozet": "Payg'ambarimiz (s.a.v) avrobiy bilan sotuvda guvohsizlik sababiga tushdi va Huzayma sahobadan guvohlik so'radi. Bu hadisda guvohlikning zarurligi, bir kishining ikkita guvohlik berishi va sunnatni to'g'ri amalga oshirishning muhimligi ta'kidlandi. Hadisdan kelib chiqadiki, tijoratda guvohsizlik xatoliklarga olib kelishi mumkin va bu holatni oldini olish uchun guvoh qo'yish shart.",
+ "maddeler": [
+  "Payg'ambarimiz (s.a.v) avrobiy bilan tijoratda guvohsizlik sababiga tushdi.",
+  "Sahobalar avrobiyning sotuvini inkor qilishga urinishdi.",
+  "Huzayma sahoba guvohlik berishga majbur bo'ldi.",
+  "Islomda bir masalada ikkita guvoh bo'lish shart ekanligi aytildi.",
+  "Bir kishining bir masalada ikkita guvohlik berishi fazilatlidir.",
+  "Guvohsizlik sunnatni buzish va xatoliklarga olib keladi.",
+  "Rasulullohning (s.a.v) bu holatni Allatoning himoyasi bilan hal etishi."
+ ],
+ "etiketler": [
+  "Guvohlik",
+  "Tijorat",
+  "Hadis",
+  "Siyer",
+  "Sunnat",
+  "Adolat"
+ ],
+ "baslik": "Guvohsizlik va tijorat hadisi",
+ "kategori": "Hadis"
+}
