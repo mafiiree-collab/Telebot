@@ -1,5 +1,23 @@
 [
  {
+  "id": "852a257f74",
+  "surum": "",
+  "model": "buzz-uz",
+  "baslik": "1 Муқаддима",
+  "hoca": "Bohodir",
+  "kaynak": "tg://1879355078/13",
+  "dil": "uz",
+  "sure_sn": 858.1,
+  "tarih": "2026-12-07",
+  "ses_dosyasi": "852a257f74.m4a",
+  "temizlendi": false,
+  "parca_sayisi": 94,
+  "json": "metinler/Bohodir/1 Муқаддима [852a257f74].json",
+  "txt": "metinler/Bohodir/1 Муқаддима [852a257f74].txt",
+  "boyut": 98652,
+  "boyut_txt": 11137
+ },
+ {
   "id": "e1fdf675bf",
   "surum": "",
   "model": "large-v3",
