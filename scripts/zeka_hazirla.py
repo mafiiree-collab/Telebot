@@ -30,6 +30,11 @@ def main():
         return oku_json(ZEKA / tur / f"{i}.json", {}).get("imza") != im
 
     is_listesi = []
+    if is_ == "duzelt":  # anlamla düzeltme sadece istenen metinlere yapılır (kendiliğinden değil)
+        if secilen in ("", "hepsi"):
+            idler = []
+        is_listesi = idler
+        idler = []
     for i in idler:
         x = kaynak_sec(i, index, ana)
         yol = KOK / x["json"]

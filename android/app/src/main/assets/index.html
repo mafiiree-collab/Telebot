@@ -440,6 +440,10 @@ html[data-tema=koyu] .bolum.genel .ikon-k{background:#3d3110;color:#f0c46a}
       <button class="btn ikinci" style="flex:1" onclick="$('surumPanel').classList.remove('acik')">Vazgeç</button>
       <button class="btn" style="flex:2" id="surumBaslatBtn" onclick="surumBaslat()">Çevirmeye başla</button>
     </div>
+    <div class="dugme-satir" style="margin-top:16px" onclick="duzeltBaslat()">
+      <div style="flex:1"><b>✨ Anlamla düzelt (yapay zekâ)</b><div class="kucuk-yazi">Sesi yeniden dinlemez; mevcut metni Qwen3.5 okuyup yanlış duyulmuş kelimeleri, imlayı ve noktalamayı cümlenin anlamına göre düzeltir. Çok değişen satıra dokunmaz. Sonuç ayrı sürüm olur: Karşılaştır ile farkları görüp beğenirseniz ana sürüm yaparsınız.</div></div>
+      <span style="font-size:22px;color:var(--ana)">›</span>
+    </div>
   </div>
 </div>
 
@@ -739,7 +743,7 @@ async function indeksYukle(zorla) {
 }
 const MODEL_AD = {"large-v3": "Whisper large-v3", "large-v3-turbo": "Whisper turbo", "large-v2": "Whisper large-v2", "medium": "Whisper medium",
   "small": "Whisper small", "buzz-tr": "BuzzASR Türkçe", "buzz-uz": "BuzzASR Özbekçe", "large-v3-tr": "Whisper large-v3 TR",
-  "omni-llm-1b": "Omnilingual LLM", "omni-ctc-1b": "Omnilingual CTC", "birlesik": "✦ Birleşik"};
+  "omni-llm-1b": "Omnilingual LLM", "omni-ctc-1b": "Omnilingual CTC", "birlesik": "✦ Birleşik", "duzeltilmis": "✨ Anlamla düzeltilmiş"};
 function surumAdi(x) {
   if (x.surum === "birlesik") return MODEL_AD.birlesik;
   const m = String(x.model || x.surum || "").replace(/\+t$/, "");
@@ -1652,6 +1656,18 @@ function surumPanelAc(ids) {
   modelBtnYaz();
   $("surumAlt").textContent = ids.length === 1 ? (indeks.find(x => x.id === ids[0]) || {}).baslik || "" : `${ids.length} metin`;
   $("surumPanel").classList.add("acik");
+}
+async function duzeltBaslat() {
+  if (!surumIds.length) return;
+  if (!await onayla("Anlamla düzeltilsin mi?", `${surumIds.length} metin yapay zekâ ile düzeltilecek (deneysel).\n` +
+    "• Ana sürüm okunur, '✨ Anlamla düzeltilmiş' adında yeni sürüm oluşur; eskisi silinmez.\n" +
+    "• 15 dakikalık ders ~10 dk, 1 saatlik ders ~40 dk sürer.\n" +
+    "• Küçük bir model olduğu için bazen yanlış 'düzeltebilir'; Karşılaştır ile kontrol edin.", "Başlat")) return;
+  try {
+    await gh(`${depo()}/actions/workflows/zeka.yml/dispatches`, {method: "POST", body: {ref: ayar.dal || "main", inputs: {secilen: surumIds.join(","), is: "duzelt", yeniden: "false"}}});
+    $("surumPanel").classList.remove("acik"); kutupSecim = false; kutupSecili.clear(); if (indeks) kutupCiz();
+    toast("Anlamla düzeltme başladı. Bitince sürüm çubuğunda '✨ Anlamla düzeltilmiş' görünür.", 4.5);
+  } catch (e) { toast(e.message, 4); }
 }
 async function surumBaslat() {
   const m = $("surumModel").value, btn = $("surumBaslatBtn"); localStorage.setItem("sm_surumModel", m);

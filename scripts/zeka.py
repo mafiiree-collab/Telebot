@@ -30,13 +30,15 @@ ANLAM_MODELI = "Xenova/multilingual-e5-small"
 ANLAM_DOSYALAR = {"model.onnx": "onnx/model_quantized.onnx", "tokenizer.json": "tokenizer.json"}
 OZET_MODELI = "qwen3.5-4b"
 PARCA_KELIME = 70
+DUZELTME = "duzeltilmis"  # anlamla düzeltilmiş sürümün adı: "Başlık [id~duzeltilmis].json"
 VARSAYILAN_KATEGORILER = ["Akaid", "Fıkıh", "Tefsir", "Hadis", "Siyer", "Ahlak", "Tasavvuf", "Dua", "Nasihat"]
 
 
 # ---------- ortak ----------
-def kaynak_sec(id_, index, ana):
-    """Uygulamadaki kuralın aynısı: seçilen ana sürüm > birleşik > ilk çeviri > ilk bulunan."""
-    l = [x for x in index if x.get("id") == id_]
+def kaynak_sec(id_, index, ana, duzeltmesiz=False):
+    """Uygulamadaki kuralın aynısı: seçilen ana sürüm > birleşik > ilk çeviri > ilk bulunan.
+    duzeltmesiz: anlamla düzeltilmiş sürümün kendisi kaynak olmasın (düzeltmeyi düzeltmeyelim)."""
+    l = [x for x in index if x.get("id") == id_ and not (duzeltmesiz and x.get("surum") == DUZELTME)]
     if not l:
         return None
     t = ana.get(id_)
@@ -227,10 +229,68 @@ def ozetle(v, kat):
     }
 
 
+# ---------- anlamla düzeltme ----------
+DUZELT_TALIMAT = {
+    "uz": ("The lines are an automatic speech-recognition transcript of an Islamic lesson in UZBEK (Latin script). "
+           "Fix only clear recognition errors: misheard or misspelled Uzbek words, oʻ/gʻ apostrophes, wrongly joined or "
+           "split words, punctuation and capitalization. The result must stay natural Uzbek. NEVER translate, NEVER turn "
+           "words into Turkish, Kazakh or Russian, NEVER paraphrase, summarize, add or remove content. Keep Arabic/Islamic "
+           "terms and names. If a line is already fine or you are unsure, return it unchanged."),
+    "tr": ("The lines are an automatic speech-recognition transcript of an Islamic lesson in TURKISH. "
+           "Fix only clear recognition errors: misheard or misspelled words, wrongly joined or split words, punctuation "
+           "and capitalization, Turkish characters (ı, ş, ğ, ç, ö, ü). NEVER translate, NEVER paraphrase, summarize, add or "
+           "remove content. Keep Arabic/Islamic terms and names. If a line is already fine or you are unsure, return it unchanged."),
+}
+DUZELT_PAKET = 20
+
+
+def duzelt(v):
+    """Her cümleyi anlamına bakarak düzeltir; zamanlar aynı kalır. Çok değişen satır güvenlik için eski haliyle kalır."""
+    import difflib
+    dil = v.get("dil") if v.get("dil") in DUZELT_TALIMAT else "tr"
+    parcalar = [dict(x) for x in v.get("parcalar") or []]
+    sira = [i for i, x in enumerate(parcalar) if not x.get("arapca") and (x.get("metin") or "").strip()]
+    degisen = korunan = 0
+    for n in range(0, len(sira), DUZELT_PAKET):
+        if time.time() - BASLAMA > SURE_SINIRI:
+            print("Süre sınırı: kalan satırlar düzeltilmeden bırakıldı")
+            break
+        paket = sira[n:n + DUZELT_PAKET]
+        once = [parcalar[i]["metin"] for i in sira[max(0, n - 3):n]]
+        satirlar = [parcalar[i]["metin"] for i in paket]
+        sema = {"type": "object", "properties": {"satirlar": {"type": "array", "items": {"type": "string"},
+                "minItems": len(satirlar), "maxItems": len(satirlar)}}, "required": ["satirlar"]}
+        istek = ((f"Previous lines (context only, do not return):\n" + "\n".join(once) + "\n\n" if once else "")
+                 + f"Correct these {len(satirlar)} lines. Return JSON {{\"satirlar\": [...]}} with exactly "
+                 f"{len(satirlar)} strings in the same order:\n" + json.dumps(satirlar, ensure_ascii=False))
+        try:
+            yeni = json_coz(sohbet([{"role": "system", "content": DUZELT_TALIMAT[dil]}, {"role": "user", "content": istek}],
+                                   sema, en_fazla=60 * len(satirlar) + 200)).get("satirlar") or []
+        except Exception as e:
+            print("  paket düzeltilemedi:", e)
+            yeni = []
+        if len(yeni) != len(satirlar):
+            continue
+        for i, eski, y in zip(paket, satirlar, yeni):
+            y = re.sub(r"\s+", " ", str(y)).strip()
+            if not y or y == eski:
+                continue
+            oran = difflib.SequenceMatcher(None, eski.lower(), y.lower()).ratio()
+            if oran < 0.7 or not (0.7 <= len(y) / max(1, len(eski)) <= 1.4):
+                korunan += 1  # çok değişmiş: uydurma riskine karşı eskisi kalır
+                continue
+            parcalar[i]["metin"] = y
+            parcalar[i]["duzeltme"] = eski
+            parcalar[i].pop("k", None)  # kelime güvenleri artık bu metne ait değil
+            degisen += 1
+        print(f"  {min(n + DUZELT_PAKET, len(sira))}/{len(sira)} satır · {degisen} düzeltildi, {korunan} korundu")
+    return parcalar, degisen, korunan
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--idler", required=True)
-    p.add_argument("--is", dest="is_", default="hepsi", choices=["hepsi", "ozet", "anlam"])
+    p.add_argument("--is", dest="is_", default="hepsi", choices=["hepsi", "ozet", "anlam", "duzelt"])
     p.add_argument("--cikti", default="zeka_cikti")
     a = p.parse_args()
     index = oku_json(METINLER / "index.json", [])
@@ -244,7 +304,7 @@ def main():
         if time.time() - BASLAMA > SURE_SINIRI:
             print("Süre sınırı: kalanlar sonraki turda yapılacak")
             break
-        x = kaynak_sec(id_, index, ana)
+        x = kaynak_sec(id_, index, ana, duzeltmesiz=a.is_ == "duzelt")
         if not x:
             print(f"{id_}: metin yok, atlandı")
             continue
@@ -255,6 +315,17 @@ def main():
         guncel = lambda tur: not yeniden and oku_json(ZEKA / tur / f"{id_}.json", {}).get("imza") == im
         print(f"== {id_} · {x.get('baslik')} ({x.get('surum') or 'ilk'})")
         try:
+            if a.is_ == "duzelt":
+                import cikti as yazici
+                t = time.time()
+                parcalar, degisen, korunan = duzelt(v)
+                yazici.yaz(cikti / "metinler", v.get("hoca") or "Genel", v.get("baslik") or id_, f"{id_}~{DUZELTME}", {
+                    **{k: v.get(k) for k in ("id", "baslik", "hoca", "kaynak", "dil", "sure_sn", "ses_dosyasi", "temizlendi")},
+                    "surum": DUZELTME, "model": DUZELTME, "tarih": tarih, "parcalar": parcalar,
+                    "duzeltme": {"kaynak_surum": x.get("surum") or "", "model": OZET_MODELI, "degisen": degisen,
+                                 "korunan": korunan}})
+                print(f"  anlamla düzeltme ({time.time() - t:.0f} sn): {degisen} satır düzeltildi, {korunan} korundu")
+                continue
             if a.is_ in ("hepsi", "anlam") and not guncel("anlam"):
                 if anlam is None:
                     anlam = Anlam()

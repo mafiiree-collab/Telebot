@@ -9,9 +9,9 @@ on:
         default: "hepsi"
         type: string
       is:
-        description: "hepsi = özet + anlam araması"
+        description: "hepsi = özet + anlam araması; duzelt = seçilen metinleri anlamla düzelt (yeni sürüm)"
         type: choice
-        options: [hepsi, ozet, anlam]
+        options: [hepsi, ozet, anlam, duzelt]
         default: hepsi
       yeniden:
         description: "Hazır olanları da yeniden yap"
@@ -93,14 +93,16 @@ jobs:
           path: gelen
       - name: Kaydet
         run: |
-          mkdir -p zeka
-          [ -d gelen ] && cp -r gelen/. zeka/ || true
+          mkdir -p zeka metinler
+          for k in ozet anlam; do [ -d gelen/$k ] && mkdir -p zeka/$k && cp -r gelen/$k/. zeka/$k/; done
+          # anlamla düzeltilmiş metinler yeni sürüm olarak kütüphaneye
+          if [ -d gelen/metinler ]; then cp -r gelen/metinler/. metinler/; python3 scripts/indeks.py; fi
           python3 scripts/zeka_indeks.py
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add -A zeka
+          git add -A zeka metinler
           git diff --cached --quiet && { echo "Değişiklik yok"; exit 0; }
-          git commit -m "Yapay zekâ: özetler ve anlam araması"
+          git commit -m "Yapay zekâ: özetler, anlam araması, anlamla düzeltme"
           for i in 1 2 3 4; do git pull --rebase && git push && break; sleep 7; done
       - name: Kalanlar varsa devam et
         if: needs.hazirla.outputs.kalan != '0'
