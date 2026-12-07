@@ -15,6 +15,7 @@ import yt_dlp
 from faster_whisper import decode_audio
 
 import ayet
+import cikti
 import ilerleme
 import modeller
 
@@ -302,7 +303,7 @@ def ayetleri_isle(model, ses, parcalar, dil, il=None):
     return sonuc
 
 
-def sesi_temizle(dosya, ses, offset, il):
+def sesi_temizle(dosya, ses, offset, il, bitis=None):
     """Demucs (htdemucs, açık kaynak) ile konuşmayı yankı, gürültü ve müzikten ayırır.
     offset'ten sonrasını temizlenmiş sesle değiştirir (devam turunda baştan temizlemez)."""
     os.environ.setdefault("TORCH_HOME", str(Path.home() / ".cache" / "sm" / "torch"))
@@ -322,13 +323,13 @@ def sesi_temizle(dosya, ses, offset, il):
     m.eval()
     vi, sr = m.sources.index("vocals"), m.samplerate
     ses = np.array(ses, dtype=np.float32, copy=True)
-    toplam, bas, t0 = len(ses) / ORNEK, offset, time.time()
+    toplam, bas, t0 = min(len(ses) / ORNEK, bitis or 1e12), offset, time.time()
     while bas < toplam:
         if gecen() > TEMIZLEME_SINIRI:
             print(f"Süre: ses temizleme {zaman(bas)}'de bırakıldı, kalan kısım ham sesle çevrilecek")
             break
         il.guncelle(f"ses temizleniyor %{int(100 * (bas - offset) / max(1, toplam - offset))}", 0)
-        ham = subprocess.run(["ffmpeg", "-loglevel", "error", "-ss", str(bas), "-t", str(TEMIZLEME_PARCA), "-i", str(dosya),
+        ham = subprocess.run(["ffmpeg", "-loglevel", "error", "-ss", str(bas), "-t", str(min(TEMIZLEME_PARCA, toplam - bas)), "-i", str(dosya),
                               "-vn", "-f", "f32le", "-ac", "2", "-ar", str(sr), "-"], capture_output=True).stdout
         x = np.frombuffer(ham, np.float32)
         if x.size < 2 * sr:
@@ -345,6 +346,28 @@ def sesi_temizle(dosya, ses, offset, il):
         print(f"  temizlendi: {zaman(bas)} – {zaman(bas + n / ORNEK)} ({time.time() - t0:.0f} sn geçti)")
         bas += TEMIZLEME_PARCA
     return ses
+
+
+def parca_sinirlari(ses, n):
+    """Sesi n parçaya böler; her sınır, eşit bölme noktasının ±20 sn çevresindeki en sessiz ana kaydırılır
+    (kelime ortadan kesilmesin). Aynı ses için her iş aynı sonucu bulur."""
+    import numpy as np
+    sure = len(ses) / ORNEK
+    sinir = [0.0]
+    pen = int(0.4 * ORNEK)  # 0,4 sn'lik pencereler
+    for k in range(1, n):
+        hedef = sure * k / n
+        i0, i1 = int(max(0, hedef - 20) * ORNEK), int(min(sure, hedef + 20) * ORNEK)
+        x = np.asarray(ses[i0:i1], dtype=np.float32)
+        m = len(x) // pen
+        if m < 2:
+            sinir.append(hedef)
+            continue
+        enerji = (x[:m * pen].reshape(m, pen) ** 2).mean(1)
+        j = int(np.argmin(enerji))
+        sinir.append(round((i0 + j * pen + pen / 2) / ORNEK, 2))
+    sinir.append(sure)
+    return sinir
 
 
 def anahtar(a):
@@ -372,8 +395,12 @@ def main():
     p.add_argument("--id", required=True)
     p.add_argument("--model", default="large-v3")
     p.add_argument("--cikti", default="cikti")
+    p.add_argument("--parca", default="", help="Uzun ses bölündüyse bu işin parça numarası (0'dan)")
+    p.add_argument("--parca-sayisi", default="")
     p.add_argument("--surum", default="", help="Doluysa bitmiş sesin bu modelle yeni sürümü yapılır (eskisi kalır)")
     a = p.parse_args()
+    a.parca = int(a.parca) if str(a.parca).strip() != "" else None
+    a.parca_sayisi = int(a.parca_sayisi) if a.parca is not None else None
     # "+t" eki: ses önce Demucs ile temizlenir (yeni sürüm adı da bunu taşır: id~large-v3+t)
     a.temizle = a.model.endswith("+t") or a.surum.endswith("+t") or (not a.surum and os.environ.get("TEMIZLE") == "true")
     a.model = a.model.removesuffix("+t")
@@ -381,19 +408,23 @@ def main():
     # Daha önce yarım kaldıysa kaldığı yerden devam
     onceki = None
     yf = Path(__file__).resolve().parent.parent / "yarim" / f"{anahtar(a)}.json"
-    if yf.exists():
+    if yf.exists() and a.parca is None:
         onceki = json.loads(yf.read_text(encoding="utf-8"))
         a.model = (onceki.get("model") or a.model).removesuffix("+t")
         a.temizle = onceki.get("temizle", a.temizle)
         print(f"Kaldığı yerden devam: {zaman(onceki.get('offset', 0))} (tur {onceki.get('tur', 1) + 1})")
 
-    il = ilerleme.Ilerleme(a.id, a.baslik or (onceki or {}).get("baslik") or "", a.hoca, a.model)
+    il = ilerleme.Ilerleme(a.id if a.parca is None else f"{a.id}_p{a.parca}", a.baslik or (onceki or {}).get("baslik") or "", a.hoca, a.model)
     if a.surum:
         il.guncelle(surum=a.surum)
+    if a.parca is not None:
+        il.guncelle(parca=a.parca, parca_sayisi=a.parca_sayisi)
+    basarili = False
     try:
         _calis(a, il, onceki)
+        basarili = True
     finally:
-        il.bitir()
+        il.bitir(basarili)
 
 
 def _calis(a, il, onceki):
@@ -409,7 +440,7 @@ def _calis(a, il, onceki):
         ses_klasor = Path("ses")
         ses_klasor.mkdir(exist_ok=True)
         ses_dosyasi = f"{a.id}.m4a"
-        r = subprocess.run(
+        r = subprocess.CompletedProcess([], 0) if a.parca else subprocess.run(
             ["ffmpeg", "-y", "-loglevel", "error", "-i", str(dosya), "-vn", "-ac", "1",
              "-ar", "22050", "-c:a", "aac", "-b:a", "32k", str(ses_klasor / ses_dosyasi)])
         if r.returncode != 0:
@@ -419,19 +450,25 @@ def _calis(a, il, onceki):
         il.guncelle("model yükleniyor", 0, zorla=True)
         ses = decode_audio(str(dosya), sampling_rate=ORNEK)
         sure_sn = len(ses) / ORNEK
-        if a.temizle and not (onceki or {}).get("ceviri_bitti"):
-            il.guncelle("ses temizleniyor", 0, zorla=True)
-            print("Ses temizleniyor (Demucs htdemucs)…")
-            try:
-                ses = sesi_temizle(dosya, ses, float((onceki or {}).get("offset") or 0), il)
-            except Exception as e:  # temizleme olmazsa ham sesle devam
-                print("Ses temizlenemedi, ham sesle devam:", e)
+        p_bas, p_son = 0.0, sure_sn
+        if a.parca is not None:
+            sinir = parca_sinirlari(ses, a.parca_sayisi)
+            p_bas, p_son = sinir[a.parca], sinir[a.parca + 1]
+            print(f"Parça {a.parca + 1}/{a.parca_sayisi}: {zaman(p_bas)} – {zaman(p_son)}")
         if not modeller.gecerli(a.model):
             print(f"Bilinmeyen model '{a.model}', large-v3 kullanılıyor")
             a.model = "large-v3"
         # Dil: önce kayıt/kullanıcı, sonra modelin tek dili, en son genel large-v3 ile tespit
         dil = ((onceki or {}).get("dil") or (a.dil if a.dil in DILLER else None)
                or modeller.tek_dil(a.model) or dil_bul(modeller.yardimci(), ses))
+        # (dil temizlemeden önce bulunur: bölünmüş seste her parça işi aynı dili bulsun)
+        if a.temizle and not (onceki or {}).get("ceviri_bitti"):
+            il.guncelle("ses temizleniyor", 0, zorla=True)
+            print("Ses temizleniyor (Demucs htdemucs)…")
+            try:
+                ses = sesi_temizle(dosya, ses, max(p_bas, float((onceki or {}).get("offset") or 0)), il, p_son)
+            except Exception as e:  # temizleme olmazsa ham sesle devam
+                print("Ses temizlenemedi, ham sesle devam:", e)
         if a.model == "oto":
             a.model = modeller.OTO[dil]
             print(f"Otomatik model seçimi: {DILLER[dil]} → {a.model}")
@@ -439,12 +476,13 @@ def _calis(a, il, onceki):
         model = modeller.yukle(a.model)
 
         parcalar = list((onceki or {}).get("parcalar") or [])
-        offset = float((onceki or {}).get("offset") or 0)
+        offset = float((onceki or {}).get("offset") or 0) or p_bas
+        yuzde = lambda t: 90 * (t - p_bas) / max(1.0, p_son - p_bas)
         durdurma = None
         if not (onceki or {}).get("ceviri_bitti"):
-            il.guncelle("çevriliyor", 90 * offset / sure_sn, zorla=True, sure_sn=round(sure_sn))
+            il.guncelle("çevriliyor", yuzde(offset), zorla=True, sure_sn=round(p_son - p_bas))
             segmentler, _ = model.transcribe(
-                ses[int(offset * ORNEK):],
+                ses[int(offset * ORNEK):int(p_son * ORNEK)],
                 language=dil,
                 beam_size=5,
                 vad_filter=True,
@@ -464,70 +502,38 @@ def _calis(a, il, onceki):
                     parcalar.append(x)
                     print(f"[{zaman(bas)}] {metin}")
                 son = bit
-                il.guncelle("çevriliyor", 90 * bit / sure_sn)
-                if il.dur_istendi or gecen() > CEVIRI_SINIRI:
+                il.guncelle("çevriliyor", yuzde(bit))
+                if il.dur_istendi or (gecen() > CEVIRI_SINIRI and a.parca is None):
                     durdurma = "elle" if il.dur_istendi else "otomatik"
                     break
+            if durdurma and a.parca is not None:
+                raise RuntimeError("Parça elle durduruldu; ses yeniden çevrilmeli")
             if durdurma:
                 il.guncelle("yarıda kaydedildi", 90 * son / sure_sn, zorla=True)
                 yarim_kaydet(a, baslik, dil, parcalar, son, sure_sn, durdurma, onceki)
                 return
 
-        if gecen() > AYET_SINIRI:  # çeviri bitti ama ayet aramasına vakit yok: sonraki tura bırak
+        if gecen() > AYET_SINIRI and a.parca is None:  # çeviri bitti ama ayet aramasına vakit yok: sonraki tura bırak
             yarim_kaydet(a, baslik, dil, parcalar, sure_sn, sure_sn, "otomatik", onceki, ceviri_bitti=True)
             return
         il.guncelle("ayetler aranıyor", 90, zorla=True)
         parcalar = ayetleri_isle(modeller.ayet_modeli(a.model), ses, parcalar, dil, il)
         il.guncelle("kaydediliyor", 99, zorla=True)
 
-    hedef = Path(a.cikti) / temiz_ad(a.hoca)
-    hedef.mkdir(parents=True, exist_ok=True)
-    ad = f"{temiz_ad(baslik)} [{anahtar(a)}]"
-    sure = zaman(sure_sn)
-    tarih = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-
-    # 1) Düz metin (okumak için)
-    with open(hedef / f"{ad}.txt", "w", encoding="utf-8") as f:
-        f.write(f"Başlık: {baslik}\nHoca: {a.hoca}\nKaynak: {a.url}\n")
-        f.write(f"Dil: {DILLER[dil]}  |  Süre: {sure}  |  Model: {a.model}{' (ses temizlendi)' if a.temizle else ''}  |  Tarih: {tarih}\n")
-        f.write("=" * 60 + "\n\n")
-        paragraf, son = [], 0.0
-        for x in parcalar:
-            if x.get("arapca"):  # ayet / Arapça okuyuş ayrı paragraf
-                if paragraf:
-                    f.write(" ".join(paragraf) + "\n\n")
-                    paragraf = []
-                f.write(f"📖 [{zaman(x['bas'])}] {x['metin']}\n")
-                if x.get("ayet", {}).get("meal"):
-                    f.write(f"   Meal: {x['ayet']['meal']}\n")
-                f.write("\n")
-                son = x["son"]
-                continue
-            if paragraf and (x["bas"] - son > 2.0 or len(paragraf) >= 6):
-                f.write(" ".join(paragraf) + "\n\n")
-                paragraf = []
-            paragraf.append(x["metin"])
-            son = x["son"]
-        if paragraf:
-            f.write(" ".join(paragraf) + "\n")
-
-    # 2) Zamanlı altyazı (dakika:saniye ile)
-    with open(hedef / f"{ad}.srt", "w", encoding="utf-8") as f:
-        for n, x in enumerate(parcalar, 1):
-            meal = x.get("ayet", {}).get("meal")
-            f.write(f"{n}\n{zaman(x['bas'], True)} --> {zaman(x['son'], True)}\n{x['metin']}\n"
-                    + (f"Meal: {meal}\n" if meal else "") + "\n")
-
-    # 3) Makine için (uygulama, arama)
-    with open(hedef / f"{ad}.json", "w", encoding="utf-8") as f:
-        json.dump({
-            "id": a.id, "surum": a.surum, "baslik": baslik, "hoca": a.hoca, "kaynak": a.url,
-            "dil": dil, "sure_sn": round(sure_sn, 1), "model": a.model,
-            "tarih": tarih, "ses_dosyasi": ses_dosyasi, "temizlendi": a.temizle, "parcalar": parcalar,
-            "tur": (onceki or {}).get("tur", 0) + 1,
-        }, f, ensure_ascii=False, indent=1)
-
-    print(f"Bitti: {hedef / ad} ({len(parcalar)} parça, {sure})")
+    if a.parca is not None:  # parça işi: birleştirilmek üzere ham sonuç yazılır
+        Path("parca").mkdir(exist_ok=True)
+        Path("parca", f"{anahtar(a)}.{a.parca}.json").write_text(json.dumps({
+            "id": a.id, "surum": a.surum, "parca": a.parca, "parca_sayisi": a.parca_sayisi, "aralik": [p_bas, p_son],
+            "baslik": baslik, "hoca": a.hoca, "kaynak": a.url, "dil": dil, "sure_sn": round(sure_sn, 1),
+            "model": a.model, "temizle": a.temizle, "ses_dosyasi": ses_dosyasi, "parcalar": parcalar,
+        }, ensure_ascii=False), encoding="utf-8")
+        print(f"Parça {a.parca + 1}/{a.parca_sayisi} bitti: {zaman(p_bas)}–{zaman(p_son)}, {len(parcalar)} cümle")
+        return
+    cikti.yaz(Path(a.cikti), a.hoca, baslik, anahtar(a), {
+        "id": a.id, "surum": a.surum, "baslik": baslik, "hoca": a.hoca, "kaynak": a.url,
+        "dil": dil, "sure_sn": round(sure_sn, 1), "model": a.model,
+        "tarih": datetime.now(timezone.utc).strftime("%Y-%m-%d"), "ses_dosyasi": ses_dosyasi,
+        "temizlendi": a.temizle, "parcalar": parcalar, "tur": (onceki or {}).get("tur", 0) + 1})
 
 
 def hata_kaydet(e):
@@ -535,6 +541,8 @@ def hata_kaydet(e):
     import sys
     arg = dict(zip(sys.argv[1::2], sys.argv[2::2]))
     kimlik = arg.get("--id", "bilinmeyen") + (f"~{arg['--surum']}" if arg.get("--surum") else "")
+    if (arg.get("--parca") or "").strip():
+        kimlik += f"_p{arg['--parca'].strip()}"
     Path("hata").mkdir(exist_ok=True)
     mesaj = str(e) or type(e).__name__
     # Hata kaydı herkese açık depoya yazılır: gizli anahtarlar asla görünmesin

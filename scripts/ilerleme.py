@@ -78,9 +78,12 @@ class Ilerleme:
         except Exception as e:
             print("İlerleme güncellenemedi:", e)
 
-    def bitir(self):
+    def bitir(self, basarili=True):
         try:
-            if self.yorum:
+            if self.yorum and self.bilgi.get("parca") is not None:
+                # bölünmüş seste biten parça yüzdesini korur (uygulama toplam yüzdeyi hesaplar); pano sonda temizlenir
+                self.guncelle("parça bitti" if basarili else "parça hatalı", 100 if basarili else self.bilgi["yuzde"], zorla=True)
+            elif self.yorum:
                 _istek("DELETE", f"/issues/comments/{self.yorum}")
         except Exception as e:
             print("İlerleme yorumu silinemedi:", e)
@@ -100,7 +103,7 @@ def temizle():
         yorumlar = _istek("GET", f"/issues/{issue}/comments?per_page=100&page={sayfa}") or []
         for y in yorumlar:
             m = re.match(r"<!--sesmetin:(\w+)-->", y.get("body") or "")
-            if m and m.group(1) in ids:
+            if m and re.sub(r"_p\d+$", "", m.group(1)) in ids:
                 _istek("DELETE", f"/issues/comments/{y['id']}")
         if len(yorumlar) < 100:
             break

@@ -418,6 +418,10 @@ html[data-tema=koyu] .bolum.genel .ikon-k{background:#3d3110;color:#f0c46a}
       <div style="flex:1"><b>🎧 Önce sesi temizle</b><div class="kucuk-yazi">Demucs yankıyı, gürültüyü ve müziği konuşmadan ayırır. Kötü kayıtta metin daha doğru çıkar; 1 saatlik ses için ~40 dk ekler.</div></div>
       <span class="dugme" id="temizleDugme"></span>
     </div>
+    <div class="dugme-satir" style="margin:0 0 10px" onclick="bolDegis()">
+      <div style="flex:1"><b>⚡ Uzun sesi parçalara böl</b><div class="kucuk-yazi">40 dakikadan uzun ses ~12 dakikalık parçalara bölünür, parçalar aynı anda çevrilip birleştirilir. 3 saatlik ders ~40 dk'da biter. O sırada diğer sesler sırada bekler.</div></div>
+      <span class="dugme" id="bolDugme"></span>
+    </div>
     <div id="modelListe"></div>
   </div>
 </div>
@@ -770,10 +774,23 @@ async function ilerlemeOku() {
   const issues = await gh(`${depo()}/issues?labels=ilerleme&state=open&per_page=1`);
   if (!issues.length) return {};
   const yorumlar = await gh(`${depo()}/issues/${issues[0].number}/comments?per_page=100`);
-  const map = {};
+  const map = {}, parcali = {};
   for (const y of yorumlar) {
     const m = (y.body || "").match(/^<!--sesmetin:(\w+)-->[\s\S]*?```json\s*(\{[\s\S]*\})\s*```/);
-    if (m) { try { map[m[1]] = {...JSON.parse(m[2]), yorum: y.id}; } catch (e) {} }
+    if (!m) continue;
+    let v; try { v = JSON.parse(m[2]); } catch (e) { continue; }
+    const pm = m[1].match(/^(.+)_p(\d+)$/);
+    if (pm) (parcali[pm[1]] ||= []).push({...v, kimlik: m[1], yorum: y.id});
+    else map[m[1]] = {...v, kimlik: m[1], yorum: y.id};
+  }
+  // Bölünmüş ses: parçaların ortalaması (henüz başlamamış parçalar %0 sayılır)
+  for (const [id, l] of Object.entries(parcali)) {
+    const n = Math.max(l[0].parca_sayisi || 0, l.length);
+    const as = l.map(x => x.asama), calisan = l.filter(x => !/^parça/.test(x.asama)).length;
+    map[id] = {...l[0], id, parca_sayisi: n, calisan, biten: as.filter(a => a === "parça bitti").length,
+      asama: as.includes("çevriliyor") ? "çevriliyor" : as.includes("ayetler aranıyor") ? "ayetler aranıyor" : as.includes("model yükleniyor") ? "model yükleniyor" : as[0],
+      yuzde: l.reduce((t, x) => t + (x.asama === "indiriliyor" ? 0 : +x.yuzde || 0), 0) / n,
+      basladi: Math.min(...l.map(x => x.basladi || Infinity)), dur: l.some(x => x.dur), parcalar: l};
   }
   return map;
 }
@@ -793,7 +810,7 @@ async function islerOku() {
   const isler = {};
   for (const k of aktif) {
     const j = await guvenli(() => gh(`${depo()}/actions/runs/${k.id}/jobs?per_page=100`), {jobs: []});
-    for (const x of j.jobs || []) { const m = (x.name || "").match(/ - ([0-9a-f]{10})$/); if (m) isler[m[1]] = x; }
+    for (const x of j.jobs || []) { const m = (x.name || "").match(/ - ([0-9a-f]{10})(?: · \d+\/\d+)?$/); if (m && !(isler[m[1]] && isler[m[1]].status === "in_progress")) isler[m[1]] = x; }
   }
   return {isler, aktif: aktif.length};
 }
@@ -862,6 +879,12 @@ function modelBtnYaz() {
     const m = MODELLER.find(x => x.v === $(sel).value); if (m && $(btn)) $(btn).querySelector("span").textContent = m.ad + (temizleAcik() ? " · 🎧" : "");
   }
   if ($("temizleDugme")) $("temizleDugme").classList.toggle("acik", temizleAcik());
+  if ($("bolDugme")) $("bolDugme").classList.toggle("acik", bolAcik());
+}
+function bolAcik() { return localStorage.getItem("sm_bol") !== "0"; }
+function bolDegis() {
+  localStorage.setItem("sm_bol", bolAcik() ? "0" : "1"); modelBtnYaz();
+  toast(bolAcik() ? "Uzun sesler parçalara bölünüp aynı anda çevrilecek" : "Bölme kapalı: her ses tek işte çevrilir");
 }
 function temizleAcik() { return localStorage.getItem("sm_temizle") === "1"; }
 function temizleDegis() {
@@ -967,7 +990,7 @@ function gelenSatir(g) {
     const yuzde = g.il.asama === "indiriliyor" && g.il.indirme != null ? g.il.indirme : g.il.yuzde;
     sag = `<span class="rozet uyari">%${Math.round(yuzde)}</span>`;
     alt = `<div class="cubuk ince"><i style="width:${Math.max(2, yuzde)}%"></i></div>
-      <div class="kucuk-yazi tek">${ASAMA[g.il.asama] || kacis(g.il.asama)} · <span class="gecen" data-bas="${g.il.basladi}">${sureUzun(Date.now() / 1000 - g.il.basladi)}</span>${g.il.surum ? " · yeni sürüm" : ""}</div>`;
+      <div class="kucuk-yazi tek">${ASAMA[g.il.asama] || kacis(g.il.asama)} · <span class="gecen" data-bas="${g.il.basladi}">${sureUzun(Date.now() / 1000 - g.il.basladi)}</span>${g.il.surum ? " · yeni sürüm" : ""}${g.il.parca_sayisi ? ` · ⚡ ${g.il.parca_sayisi} parça (${g.il.biten} bitti)` : ""}</div>`;
   } else if (g.durum === "bitti") sag = '<span class="rozet">Bitti</span>';
   else if (g.durum === "hazirlaniyor") sag = '<span class="rozet uyari">Hazırlanıyor</span>';
   else if (g.durum === "sirada") sag = '<span class="rozet gri">Sırada</span>';
@@ -1032,7 +1055,7 @@ async function donustur() {
   if (!await onayla("Metne dönüştürülsün mü?", `${ids.length} dosya "${(MODELLER.find(m => m.v === model) || {}).ad || model}" ile çevrilecek.` + (temizleAcik() ? "\n🎧 Ses önce temizlenecek (daha yavaş)." : "") + `\nYarıda kalmış olanlar başladıkları modelle devam eder.`, "Başlat")) return;
   btn.disabled = true;
   try {
-    await gh(`${depo()}/actions/workflows/metne-cevir.yml/dispatches`, {method: "POST", body: {ref: ayar.dal || "main", inputs: {secilen: ids.join(","), model, temizle: temizleAcik() ? "true" : "false"}}});
+    await gh(`${depo()}/actions/workflows/metne-cevir.yml/dispatches`, {method: "POST", body: {ref: ayar.dal || "main", inputs: {secilen: ids.join(","), model, temizle: temizleAcik() ? "true" : "false", bol: bolAcik() ? "true" : "false"}}});
     localStorage.setItem("sm_model", model);
     secili.clear(); toast(`${ids.length} dosya başlatıldı. Birkaç dakika içinde yüzdeler görünür.`, 4);
     setTimeout(() => gelenYukle(), 8000);
@@ -1041,10 +1064,15 @@ async function donustur() {
 }
 async function durdur(id) {
   const g = gelenler.find(x => x.id === id); if (!g || !g.il) return;
-  if (!await onayla("Çeviri durdurulsun mu?", "O ana kadar çevrilen kısım kaydedilir; sonra kaldığı yerden devam ettirebilirsiniz.", "Durdur ve kaydet", true)) return;
+  const parcali = !!g.il.parcalar;
+  if (!await onayla("Çeviri durdurulsun mu?", parcali
+    ? "Bu uzun ses parçalara bölünerek çevriliyor; durdurulursa kaydedilmez, sonra baştan çevrilir."
+    : "O ana kadar çevrilen kısım kaydedilir; sonra kaldığı yerden devam ettirebilirsiniz.", parcali ? "Durdur" : "Durdur ve kaydet", true)) return;
   try {
-    const {yorum, ...bilgi} = g.il; bilgi.dur = true;
-    await gh(`${depo()}/issues/comments/${yorum}`, {method: "PATCH", body: {body: `<!--sesmetin:${id}-->\n\`\`\`json\n${JSON.stringify(bilgi)}\n\`\`\``}});
+    for (const k of g.il.parcalar || [g.il]) {
+      const {yorum, kimlik, ...bilgi} = k; bilgi.dur = true;
+      await gh(`${depo()}/issues/comments/${yorum}`, {method: "PATCH", body: {body: `<!--sesmetin:${kimlik}-->\n\`\`\`json\n${JSON.stringify(bilgi)}\n\`\`\``}});
+    }
     toast("Durdurma isteği gönderildi; iş 3 dakika içinde kaydedip duracak.", 4);
     g.il.dur = true; g.durum = "durduruluyor"; gelenCiz();
   } catch (e) { toast(e.message, 4); }
@@ -1582,7 +1610,7 @@ async function surumBaslat() {
   const m = $("surumModel").value, btn = $("surumBaslatBtn"); localStorage.setItem("sm_surumModel", m);
   btn.disabled = true;
   try {
-    await gh(`${depo()}/actions/workflows/metne-cevir.yml/dispatches`, {method: "POST", body: {ref: ayar.dal || "main", inputs: {secilen: surumIds.map(i => `${i}@${m}${temizleAcik() ? "+t" : ""}`).join(","), model: "large-v3", temizle: temizleAcik() ? "true" : "false"}}});
+    await gh(`${depo()}/actions/workflows/metne-cevir.yml/dispatches`, {method: "POST", body: {ref: ayar.dal || "main", inputs: {secilen: surumIds.map(i => `${i}@${m}${temizleAcik() ? "+t" : ""}`).join(","), model: "large-v3", temizle: temizleAcik() ? "true" : "false", bol: bolAcik() ? "true" : "false"}}});
     $("surumPanel").classList.remove("acik"); kutupSecim = false; kutupSecili.clear(); if (indeks) kutupCiz();
     toast(`${surumIds.length} metin "${(MODEL_AD[m] || m) + (temizleAcik() ? " · temiz ses" : "")}" ile çevrilmeye başladı. İlerlemesi Gelenler'de görünür.`, 4.5);
   } catch (e) { toast(e.message, 4); }

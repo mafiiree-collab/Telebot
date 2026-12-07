@@ -17,6 +17,10 @@ on:
         description: "Önce sesi temizle (Demucs: yankı, gürültü, müzik ayrılır; daha yavaş ama kötü kayıtta daha doğru)"
         type: boolean
         default: false
+      bol:
+        description: "40 dakikadan uzun sesleri ~12 dakikalık parçalara bölüp aynı anda çevir (çok daha çabuk biter)"
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -35,6 +39,7 @@ jobs:
       - id: h
         env:
           SECILEN: ${{ inputs.secilen }}
+          BOL: ${{ inputs.bol }}
         run: python3 scripts/hazirla.py
       - name: İlerleme panosu (uygulama yüzdeleri buradan okur)
         id: i
@@ -58,7 +63,7 @@ jobs:
       max-parallel: 20
       matrix:
         include: ${{ fromJSON(needs.hazirla.outputs.liste) }}
-    name: "${{ matrix.hoca }} - ${{ matrix.id }}"
+    name: "${{ matrix.hoca }} - ${{ matrix.id }}${{ matrix.ad_ek }}"
     env:
       MODEL: ${{ inputs.model || 'large-v3' }}
       # yarım kalan iş başladığı modelle devam eder
@@ -100,6 +105,8 @@ jobs:
           BASLIK: ${{ matrix.baslik }}
           ID: ${{ matrix.id }}
           SURUM: ${{ matrix.surum }}
+          PARCA: ${{ matrix.parca }}
+          PARCA_SAYISI: ${{ matrix.parca_sayisi }}
           SECILI_MODEL: ${{ env.SECILI }}
           TEMIZLE: ${{ inputs.temizle }}
           ILERLEME_ISSUE: ${{ needs.hazirla.outputs.issue }}
@@ -107,13 +114,14 @@ jobs:
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           TG_API_ID: ${{ secrets.TG_API_ID }}
           TG_API_HASH: ${{ secrets.TG_API_HASH }}
-        run: python scripts/cevir.py --url "$URL" --dil "$DIL" --hoca "$HOCA" --baslik "$BASLIK" --id "$ID" --surum "$SURUM" --model "$SECILI_MODEL" --cikti cikti
+        run: python scripts/cevir.py --url "$URL" --dil "$DIL" --hoca "$HOCA" --baslik "$BASLIK" --id "$ID" --surum "$SURUM" --parca "$PARCA" --parca-sayisi "$PARCA_SAYISI" --model "$SECILI_MODEL" --cikti cikti
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: metin-${{ matrix.id }}-${{ matrix.surum }}
+          name: metin-${{ matrix.id }}-${{ matrix.surum }}-${{ matrix.parca }}
           path: |
             cikti/
+            parca/
             ses/
             yarim/
             hata/
@@ -145,6 +153,7 @@ jobs:
           LISTE: ${{ needs.hazirla.outputs.liste }}
         run: |
           mkdir -p metinler yarim
+          python3 scripts/parca_birlestir.py
           if [ -d gelen/cikti ]; then cp -r gelen/cikti/. metinler/; fi
           if [ -d gelen/yarim ]; then cp -r gelen/yarim/. yarim/; fi
           if [ -d gelen/hata ]; then mkdir -p hata_detay && cp -r gelen/hata/. hata_detay/; fi

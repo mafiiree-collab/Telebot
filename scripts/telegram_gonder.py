@@ -86,12 +86,16 @@ def main(klasor):
     for x in liste:
         if x.get("id") in bitenler or not str(x.get("url", "")).startswith("tg://"):
             continue
+        anahtar = x["id"] + (f"~{x['surum']}" if x.get("surum") else "")
+        if Path("yarim", f"{anahtar}.json").exists():  # süre sınırında kaydedildi, kendiliğinden devam edecek
+            continue
+        bitenler.add(x["id"])  # bölünmüş seste her parça için ayrı mesaj gitmesin
         chat, mesaj = x["url"][5:].split("/")[:2]
         try:
             istek = urllib.request.Request(
                 f"https://api.telegram.org/bot{TOKEN}/sendMessage",
                 data=json.dumps({"chat_id": chat, "reply_to_message_id": int(mesaj), "allow_sending_without_reply": True,
-                                 "text": f"❌ Çevrilemedi: {x.get('baslik') or 'bu ses'}\nTekrar denemek için sesi bota yeniden iletin."}).encode(),
+                                 "text": f"❌ Çevrilemedi: {x.get('baslik') or 'bu ses'}\nSebebini ve yeniden denemeyi uygulamada görebilirsiniz."}).encode(),
                 headers={"Content-Type": "application/json"})
             urllib.request.urlopen(istek, timeout=60).read()
         except Exception as e:

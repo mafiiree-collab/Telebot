@@ -67,6 +67,10 @@ Dile özel ve Omnilingual modellerde dil tespiti ve ayet bulma için ayrıca gen
 - **Birleştir** (sadece elle): farklı kelimelerde hangi model daha eminse (Whisper kelime güven puanı) onunki seçilir; ikisinin de emin olmadığı yerler sarı işaretlenir. Sonuç `[kimlik~birlesik]` sürümü.
 - **★ Ana sürüm yap**: arama ve dışa aktarma bu sürümü kullanır (`metinler/ana_surum.json`).
 
+## Uzun sesleri bölme
+
+Süresi bilinen (Telegram'dan ya da uygulamadan yüklenen) 40 dakikadan uzun sesler ~12 dakikalık parçalara bölünür. Sınırlar sessiz anlara denk getirilir. Parçalar ayrı GitHub işlerinde aynı anda çevrilir, kaydet adımında `scripts/parca_birlestir.py` ile tek metinde birleştirilir. Model penceresindeki "⚡ Uzun sesi parçalara böl" ile kapatılabilir. Elle parça sayısı vermek için: `id#4` ya da `id@model#4`.
+
 ## Yapay zekâ (açık kaynak, GitHub'da çalışır)
 
 - **Ses temizleme (Demucs htdemucs):** Model seçme penceresindeki "🎧 Önce sesi temizle" açılırsa ses, metne çevrilmeden önce yankı, gürültü ve müzikten ayrılır. 1 saatlik ses için yaklaşık 40 dk ekler. Başka modelle çevirirken açılırsa ayrı bir sürüm olur (`id~large-v3+t`).
