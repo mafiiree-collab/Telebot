@@ -184,6 +184,8 @@ def ytdlp_indir(url: str, klasor: Path, kanca=None):
     }
     with yt_dlp.YoutubeDL(ayar) as ydl:
         bilgi = ydl.extract_info(url, download=True)
+        if not bilgi:
+            raise RuntimeError("bu linkte indirilebilir ses/video bulunamadı")
         dosya = Path(ydl.prepare_filename(bilgi))
     if not dosya.exists():  # bazen uzantı değişir
         dosya = next(klasor.glob("ses.*"))
