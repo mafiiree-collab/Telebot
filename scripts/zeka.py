@@ -19,6 +19,8 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
+import ilerleme  # aynı klasörde (scripts/); python scripts/zeka.py ile çalışır
+
 KOK = Path(__file__).resolve().parent.parent
 METINLER = KOK / "metinler"
 ZEKA = KOK / "zeka"
@@ -188,7 +190,15 @@ def kategoriler():
     return list(dict.fromkeys(l + VARSAYILAN_KATEGORILER))
 
 
-def ozetle(v, kat):
+class _Bos:
+    def guncelle(self, *a, **k):
+        pass
+
+    def adim(self, *a, **k):
+        pass
+
+
+def ozetle(v, kat, il=_Bos()):
     dil = v.get("dil") if v.get("dil") in DIL_TALIMAT else "tr"
     sistem = ("Sen İslami ders ve sohbet kayıtlarının yazıya dökülmüş metnini özetleyen dikkatli bir yardımcısın. "
               "Metin ses tanıma ile çıkarıldığı için yazım hataları olabilir; anlamı koru, uydurma bilgi ekleme. "
@@ -203,6 +213,7 @@ def ozetle(v, kat):
         for n in range(bolum_sayisi):
             parca = " ".join(kelimeler[n * PAY:(n + 1) * PAY])
             print(f"  bölüm {n + 1}/{bolum_sayisi} özetleniyor")
+            il.guncelle("bölümler okunuyor", 100 * n / (bolum_sayisi + 1), ayrinti=f"{n + 1}/{bolum_sayisi} bölüm")
             notlar.append(sohbet([
                 {"role": "system", "content": sistem},
                 {"role": "user", "content": f"Bir dersin {n + 1}. bölümü ({bolum_sayisi} bölümden):\n\n{parca}\n\n"
@@ -211,6 +222,7 @@ def ozetle(v, kat):
         govde = "Dersin bölüm bölüm notları:\n\n" + "\n\n".join(f"Bölüm {i + 1}:\n{x}" for i, x in enumerate(notlar))
     else:
         govde = "Ders metni:\n\n" + " ".join(kelimeler)
+    il.guncelle("özet yazılıyor", 100 * (len(kelimeler) // PAY) / (len(kelimeler) // PAY + 1), zorla=True)
     istek = (f"{govde}\n\n"
              "Şunları ver:\n"
              "- ozet: dersin 3-5 cümlelik özeti\n"
@@ -244,7 +256,7 @@ DUZELT_TALIMAT = {
 DUZELT_PAKET = 20
 
 
-def duzelt(v):
+def duzelt(v, il=_Bos()):
     """Her cümleyi anlamına bakarak düzeltir; zamanlar aynı kalır. Çok değişen satır güvenlik için eski haliyle kalır."""
     import difflib
     dil = v.get("dil") if v.get("dil") in DUZELT_TALIMAT else "tr"
@@ -284,6 +296,8 @@ def duzelt(v):
             parcalar[i].pop("k", None)  # kelime güvenleri artık bu metne ait değil
             degisen += 1
         print(f"  {min(n + DUZELT_PAKET, len(sira))}/{len(sira)} satır · {degisen} düzeltildi, {korunan} korundu")
+        il.guncelle("düzeltiliyor", 100 * min(n + DUZELT_PAKET, len(sira)) / max(1, len(sira)),
+                    ayrinti=f"{min(n + DUZELT_PAKET, len(sira))}/{len(sira)} satır · {degisen} düzeltildi")
     return parcalar, degisen, korunan
 
 
@@ -300,14 +314,25 @@ def main():
     kat = kategoriler()
     tarih = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     yeniden = os.environ.get("YENIDEN") == "true"
-    for id_ in [x for x in a.idler.split(",") if x]:
+    IS_AD = {"hepsi": "Özet + anlam araması", "ozet": "Özet", "anlam": "Anlam araması", "duzelt": "Anlamla düzeltme"}
+    liste = [x for x in a.idler.split(",") if x]
+    # Uygulamanın "Yapay zekâ" sekmesi için: her metne bir ilerleme kaydı (önce "sırada")
+    izler = {}
+    for id_ in liste:
+        x0 = kaynak_sec(id_, index, ana, duzeltmesiz=a.is_ == "duzelt") or {}
+        izler[id_] = ilerleme.Ilerleme(f"zk_{id_}", x0.get("baslik") or id_, x0.get("hoca") or "", a.is_, aralik=60)
+        izler[id_].guncelle("sırada", 0, zorla=True, is_ad=IS_AD[a.is_], metin_id=id_)
+    for id_ in liste:
+        il = izler[id_]
         if time.time() - BASLAMA > SURE_SINIRI:
             print("Süre sınırı: kalanlar sonraki turda yapılacak")
             break
         x = kaynak_sec(id_, index, ana, duzeltmesiz=a.is_ == "duzelt")
         if not x:
             print(f"{id_}: metin yok, atlandı")
+            il.guncelle("hata", 0, zorla=True, hata="Metin bulunamadı")
             continue
+        il.guncelle("başladı", 0, zorla=True, basladi=int(time.time()))
         yol = KOK / x["json"]
         v = oku_json(yol, {})
         im = imza(yol)
@@ -318,15 +343,19 @@ def main():
             if a.is_ == "duzelt":
                 import cikti as yazici
                 t = time.time()
-                parcalar, degisen, korunan = duzelt(v)
+                il.guncelle("düzeltiliyor", 0, zorla=True)
+                parcalar, degisen, korunan = duzelt(v, il)
                 yazici.yaz(cikti / "metinler", v.get("hoca") or "Genel", v.get("baslik") or id_, f"{id_}~{DUZELTME}", {
                     **{k: v.get(k) for k in ("id", "baslik", "hoca", "kaynak", "dil", "sure_sn", "ses_dosyasi", "temizlendi")},
                     "surum": DUZELTME, "model": DUZELTME, "tarih": tarih, "parcalar": parcalar,
                     "duzeltme": {"kaynak_surum": x.get("surum") or "", "model": OZET_MODELI, "degisen": degisen,
                                  "korunan": korunan}})
                 print(f"  anlamla düzeltme ({time.time() - t:.0f} sn): {degisen} satır düzeltildi, {korunan} korundu")
+                il.adim(f"Anlamla düzeltme bitti · {degisen} satır düzeltildi, {korunan} satır korundu")
+                il.guncelle("bitti", 100, zorla=True)
                 continue
             if a.is_ in ("hepsi", "anlam") and not guncel("anlam"):
+                il.guncelle("anlam vektörleri", 5, zorla=True)
                 if anlam is None:
                     anlam = Anlam()
                 t = time.time()
@@ -336,16 +365,21 @@ def main():
                 (cikti / "anlam" / f"{id_}.json").write_text(json.dumps(
                     {**ortak, "model": ANLAM_MODELI, "boyut": 384, "bloklar": bloklar}, ensure_ascii=False), encoding="utf-8")
                 print(f"  anlam: {len(bloklar)} parça, {time.time() - t:.0f} sn")
+                il.adim(f"Anlam araması hazır · {len(bloklar)} parça")
             if a.is_ in ("hepsi", "ozet") and not guncel("ozet"):
                 t = time.time()
                 # boş metin de (boş özetle) kaydedilir ki her turda yeniden denenmesin
-                o = ozetle(v, kat) or {"ozet": "", "maddeler": [], "etiketler": [], "baslik": "", "kategori": ""}
+                il.guncelle("özet başlıyor", 0, zorla=True)
+                o = ozetle(v, kat, il) or {"ozet": "", "maddeler": [], "etiketler": [], "baslik": "", "kategori": ""}
                 (cikti / "ozet").mkdir(parents=True, exist_ok=True)
                 (cikti / "ozet" / f"{id_}.json").write_text(json.dumps(
                     {**ortak, "model": OZET_MODELI, **o}, ensure_ascii=False, indent=1), encoding="utf-8")
                 print(f"  özet ({time.time() - t:.0f} sn): {o['baslik']} → {o['kategori']}")
+                il.adim(f"Özet hazır · {o['baslik'] or '—'} → {o['kategori'] or '—'}")
+            il.guncelle("bitti", 100, zorla=True)
         except Exception as e:  # bir metin bozuksa diğerleri devam etsin
             print(f"  HATA {id_}: {e}")
+            il.guncelle("hata", 0, zorla=True, hata=str(e)[:200])
 
 
 if __name__ == "__main__":

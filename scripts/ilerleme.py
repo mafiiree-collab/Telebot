@@ -120,5 +120,24 @@ def temizle():
         sayfa += 1
 
 
+def temizle_onek(onek):
+    """Bu çalışmanın (GITHUB_RUN_ID) 'onek' ile başlayan yorumlarını siler (yapay zekâ işleri için)."""
+    issue, run = os.environ.get("ISSUE"), os.environ.get("GITHUB_RUN_ID")
+    if not issue:
+        return
+    sayfa = 1
+    while True:
+        yorumlar = _istek("GET", f"/issues/{issue}/comments?per_page=100&page={sayfa}") or []
+        for y in yorumlar:
+            m = re.match(r"<!--sesmetin:(\w+)-->", y.get("body") or "")
+            if m and m.group(1).startswith(onek) and str(govde_coz(y.get("body")).get("run")) == str(run):
+                _istek("DELETE", f"/issues/comments/{y['id']}")
+        if len(yorumlar) < 100:
+            break
+        sayfa += 1
+
+
 if __name__ == "__main__" and sys.argv[1:] == ["temizle"]:
     temizle()
+if __name__ == "__main__" and sys.argv[1:2] == ["temizle_onek"]:
+    temizle_onek(sys.argv[2])

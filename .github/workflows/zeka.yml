@@ -21,6 +21,7 @@ on:
 permissions:
   contents: write
   actions: write
+  issues: write
 
 concurrency:
   group: zeka
@@ -33,8 +34,19 @@ jobs:
       gruplar: ${{ steps.h.outputs.gruplar }}
       sayi: ${{ steps.h.outputs.sayi }}
       kalan: ${{ steps.h.outputs.kalan }}
+      issue: ${{ steps.i.outputs.issue }}
     steps:
       - uses: actions/checkout@v4
+      - name: İlerleme panosu (uygulamanın Yapay zekâ sekmesi buradan okur)
+        id: i
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create ilerleme --color 0F7A5C --description "Ses Metin canlı ilerleme" --force >/dev/null || true
+          n=$(gh issue list --label ilerleme --state open --json number --jq '.[0].number')
+          [ -n "$n" ] || n=$(gh issue create --title "Ses Metin – canlı ilerleme" --label ilerleme \
+               --body "Bu sayfayı uygulama kullanır: çalışan her iş burada yüzdesini günceller. Kapatmayın." | grep -o '[0-9]*$')
+          echo "issue=$n" >> "$GITHUB_OUTPUT"
       - id: h
         env:
           SECILEN: ${{ inputs.secilen }}
@@ -70,6 +82,8 @@ jobs:
       - name: Özet, konu önerisi, anlam vektörleri
         env:
           YENIDEN: ${{ inputs.yeniden }}
+          ILERLEME_ISSUE: ${{ needs.hazirla.outputs.issue }}
+          GH_TOKEN: ${{ github.token }}
         run: python scripts/zeka.py --idler "${{ matrix.idler }}" --is "${{ inputs.is || 'hepsi' }}" --cikti zeka_cikti
       - uses: actions/upload-artifact@v4
         if: always()
@@ -109,3 +123,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run zeka.yml --ref "${GITHUB_REF_NAME}" -f secilen=hepsi -f is="${{ inputs.is || 'hepsi' }}"
+      - name: İlerleme panosunu temizle
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ needs.hazirla.outputs.issue }}
+        run: python3 scripts/ilerleme.py temizle_onek zk_ || true
