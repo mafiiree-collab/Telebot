@@ -1,0 +1,27 @@
+{
+ "id": "e1fdf675bf",
+ "surum": "",
+ "imza": "faf65a8003f0",
+ "tarih": "2026-12-07",
+ "model": "qwen3.5-4b",
+ "ozet": "Ders, Kur'an-ı Kerim'in başlangıç ayetleri ve İmam Muhammed ibn Abdülvahhab'ın 'Kitab-ı Tevhid' şerhi üzerine kılınmıştır. Öğretmen, öğrencilerin ders notlarını telefonlarına kaydetme alışkanlığını, bu eserin sahih hadis ve ayetlerle desteklenmesini vurgulayarak övüyor. Ayrıca, kitabın üç baskıya çıkarılması sürecindeki hataların düzeltilmesi ve kitaba eklenen haşiyelerin eksikliği gibi detaylar anlatılmıştır.",
+ "maddeler": [
+  "Dersin konusu Kur'an-ı Kerim'in başlangıç ayetleri ve 'Mukaddimetül Kitap' ile 'Mukaddimetül İlim' konularındadır.",
+  "İmam Muhammed ibn Abdülvahhab'ın 'Kitab-ı Tevhid' şerhi hakkında bilgi verilmiştir.",
+  "Öğrencilerin ders notlarını telefonlarına kaydetme alışkanlığı ve bunun sahih kaynaklarla desteklenmesi övülmüştür.",
+  "Kitabın üç baskıya çıkarılması sürecindeki hataların düzeltilmesi ve haşiyelerin eksikliği anlatılmıştır.",
+  "Sahabelerin hadis ve ayetlerdeki yazışma örneği üzerinden bir ders çıkarılmıştır.",
+  "Kitabın muhaliflerinin bazı hatalarını düzelttiği belirtilmiştir.",
+  "Dersin sonunda Allah'ın rızası ve dinin faydası için dua edilmiştir."
+ ],
+ "etiketler": [
+  "Kur'an-ı Kerim",
+  "Kitab-ı Tevhid",
+  "Siyahat",
+  "Ders Notları",
+  "Haşiyeler",
+  "Dua"
+ ],
+ "baslik": "Kitab-ı Tevhid Şerhi ve Ders Notları",
+ "kategori": "Akaid"
+}
