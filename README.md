@@ -67,6 +67,13 @@ Dile özel ve Omnilingual modellerde dil tespiti ve ayet bulma için ayrıca gen
 - **Birleştir** (sadece elle): farklı kelimelerde hangi model daha eminse (Whisper kelime güven puanı) onunki seçilir; ikisinin de emin olmadığı yerler sarı işaretlenir. Sonuç `[kimlik~birlesik]` sürümü.
 - **★ Ana sürüm yap**: arama ve dışa aktarma bu sürümü kullanır (`metinler/ana_surum.json`).
 
+## Yapay zekâ (açık kaynak, GitHub'da çalışır)
+
+- **Ses temizleme (Demucs htdemucs):** Model seçme penceresindeki "🎧 Önce sesi temizle" açılırsa ses, metne çevrilmeden önce yankı, gürültü ve müzikten ayrılır. 1 saatlik ses için yaklaşık 40 dk ekler. Başka modelle çevirirken açılırsa ayrı bir sürüm olur (`id~large-v3+t`).
+- **Özet ve kategori önerisi (Qwen3.5 4B, llama.cpp):** Çeviri bitince `zeka.yml` kendiliğinden başlar. Her metin için özet, ana maddeler, etiketler, kısa başlık ve kategori önerisi `zeka/ozet/<id>.json` dosyasına yazılır. Kategori yalnızca önerilir; taşımayı uygulamada "✨ Öneriyle taşı" ile siz yaparsınız.
+- **Anlam araması (multilingual-e5-small):** Metin ~70 kelimelik parçalara bölünür, her parçanın anlam vektörü `zeka/anlam/<id>.bin` dosyasına yazılır. Uygulamada Ara › ✨ Anlam seçilince aynı model telefonda çalışır (ilk seferde ~120 MB indirilir) ve kelime geçmese de aynı konuyu anlatan yerler bulunur.
+- Elle başlatmak için: Kütüphane › ✨ Yapay zekâ, ya da Actions › "Yapay Zekâ" › Run workflow.
+
 ## Dosyalar
 - `linkler.txt` → sıradaki sesler (bot doldurur)
 - `metinler/` → çıkan metinler: .txt, .srt (zamanlı), .json
