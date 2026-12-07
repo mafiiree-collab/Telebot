@@ -28,8 +28,9 @@ jobs:
     steps:
       - env: {GH_TOKEN: "${{ github.token }}"}
         run: |
-          gh release view -R ggml-org/llama.cpp --json tagName,assets --jq '.tagName, (.assets[].name | select(test("ubuntu")))'
-          gh release download -R ggml-org/llama.cpp --pattern '*bin-ubuntu-x64.*' -D llama
+          gh release view -R ggml-org/llama.cpp --json tagName,assets --jq '.tagName, .assets[].name'
+          A=$(gh release view -R ggml-org/llama.cpp --json assets --jq '.assets[].name' | grep -iE '(ubuntu|linux)' | grep -iE 'x64|x86_64|amd64' | grep -viE 'vulkan|cuda|rocm|sycl|openvino|hip|musa' | head -1)
+          echo "secilen: $A"; gh release download -R ggml-org/llama.cpp --pattern "$A" -D llama
           ls llama; cd llama; for f in *; do case $f in *.zip) unzip -q $f;; *.tar.gz) tar xzf $f;; esac; done
           find . -name 'llama-server' -type f; S=$(find . -name 'llama-server' -type f | head -1); echo "S=$S" >> $GITHUB_ENV
           cd ..; time curl -sSfL -o q.gguf https://huggingface.co/bartowski/Qwen_Qwen3.5-4B-GGUF/resolve/main/Qwen_Qwen3.5-4B-Q4_K_M.gguf; ls -la q.gguf
@@ -54,6 +55,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.11"}
       - run: |
+          sudo apt-get install -y -q ffmpeg >/dev/null; ffmpeg -version | head -1
           time pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
           time pip install -q demucs
           pip list 2>/dev/null | grep -i -E "torch|demucs|julius"
