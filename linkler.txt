@@ -19,3 +19,6 @@ hoca: Telegram
 
 hoca: Bohodir
 1 Муқаддима | tg://1879355078/13
+
+hoca: Telegram
+Huzaymaning_guvohligi_ikki_kishining_guvohligiga_teng_ekanligi_haqida | tg://1879355078/16
