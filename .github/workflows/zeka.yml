@@ -1,0 +1,109 @@
+name: Yapay Zekâ (özet, konu önerisi, anlam araması)
+
+# Çeviri bitince kendiliğinden başlar; uygulamadan (Kütüphane › ✨ Yapay zekâ) da başlatılır.
+on:
+  workflow_dispatch:
+    inputs:
+      secilen:
+        description: "'hepsi' ya da virgülle kimlikler"
+        default: "hepsi"
+        type: string
+      is:
+        description: "hepsi = özet + anlam araması"
+        type: choice
+        options: [hepsi, ozet, anlam]
+        default: hepsi
+      yeniden:
+        description: "Hazır olanları da yeniden yap"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: zeka
+  cancel-in-progress: false
+
+jobs:
+  hazirla:
+    runs-on: ubuntu-latest
+    outputs:
+      gruplar: ${{ steps.h.outputs.gruplar }}
+      sayi: ${{ steps.h.outputs.sayi }}
+      kalan: ${{ steps.h.outputs.kalan }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: h
+        env:
+          SECILEN: ${{ inputs.secilen }}
+          IS: ${{ inputs.is }}
+          YENIDEN: ${{ inputs.yeniden }}
+        run: python3 scripts/zeka_hazirla.py
+
+  calis:
+    needs: hazirla
+    if: needs.hazirla.outputs.sayi != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        include: ${{ fromJSON(needs.hazirla.outputs.gruplar) }}
+    name: "Grup ${{ matrix.grup }}"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -q onnxruntime tokenizers numpy
+      - name: Modelleri önbellekten al
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/zeka
+          key: zeka-qwen35-4b-e5-v1
+      - name: Qwen3.5 4B'yi başlat (llama.cpp)
+        if: inputs.is != 'anlam'
+        run: bash scripts/llama_hazirla.sh
+      - name: Özet, konu önerisi, anlam vektörleri
+        env:
+          YENIDEN: ${{ inputs.yeniden }}
+        run: python scripts/zeka.py --idler "${{ matrix.idler }}" --is "${{ inputs.is || 'hepsi' }}" --cikti zeka_cikti
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zeka-${{ matrix.grup }}
+          path: zeka_cikti/
+          if-no-files-found: ignore
+          retention-days: 3
+
+  kaydet:
+    needs: [hazirla, calis]
+    if: always() && needs.hazirla.outputs.sayi != '0'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: zeka-*
+          merge-multiple: true
+          path: gelen
+      - name: Kaydet
+        run: |
+          mkdir -p zeka
+          [ -d gelen ] && cp -r gelen/. zeka/ || true
+          python3 scripts/zeka_indeks.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -A zeka
+          git diff --cached --quiet && { echo "Değişiklik yok"; exit 0; }
+          git commit -m "Yapay zekâ: özetler ve anlam araması"
+          for i in 1 2 3 4; do git pull --rebase && git push && break; sleep 7; done
+      - name: Kalanlar varsa devam et
+        if: needs.hazirla.outputs.kalan != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run zeka.yml --ref "${GITHUB_REF_NAME}" -f secilen=hepsi -f is="${{ inputs.is || 'hepsi' }}"

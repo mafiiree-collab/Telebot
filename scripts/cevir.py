@@ -23,6 +23,8 @@ ORNEK = 16000  # Whisper 16 kHz ses ister
 CEVIRI_SINIRI = 290 * 60   # 4 sa 50 dk: çeviriyi durdur, o ana kadarkini kaydet, kalanı sonra devam etsin
 AYET_SINIRI = 305 * 60     # bundan sonra ayet aramasına başlama (sonraki turda yapılır)
 SON_SINIR = 335 * 60       # ayet araması da en geç burada biter
+TEMIZLEME_SINIRI = 150 * 60  # ses temizleme en geç burada biter; kalan kısım ham sesle çevrilir
+TEMIZLEME_PARCA = 600      # sn; temizleme 10 dakikalık parçalarla yapılır (bellek sınırlı)
 
 
 def gecen():
@@ -296,6 +298,51 @@ def ayetleri_isle(model, ses, parcalar, dil, il=None):
     return sonuc
 
 
+def sesi_temizle(dosya, ses, offset, il):
+    """Demucs (htdemucs, açık kaynak) ile konuşmayı yankı, gürültü ve müzikten ayırır.
+    offset'ten sonrasını temizlenmiş sesle değiştirir (devam turunda baştan temizlemez)."""
+    os.environ.setdefault("TORCH_HOME", str(Path.home() / ".cache" / "sm" / "torch"))
+    try:
+        import demucs  # noqa: F401
+    except ImportError:
+        modeller._pip("torch", "torchaudio", ek=("--index-url", "https://download.pytorch.org/whl/cpu"))
+        modeller._pip("demucs")
+    import numpy as np
+    import julius
+    import torch
+    from demucs.apply import apply_model
+    from demucs.pretrained import get_model
+
+    torch.set_num_threads(os.cpu_count() or 4)
+    m = get_model("htdemucs")
+    m.eval()
+    vi, sr = m.sources.index("vocals"), m.samplerate
+    ses = np.array(ses, dtype=np.float32, copy=True)
+    toplam, bas, t0 = len(ses) / ORNEK, offset, time.time()
+    while bas < toplam:
+        if gecen() > TEMIZLEME_SINIRI:
+            print(f"Süre: ses temizleme {zaman(bas)}'de bırakıldı, kalan kısım ham sesle çevrilecek")
+            break
+        il.guncelle(f"ses temizleniyor %{int(100 * (bas - offset) / max(1, toplam - offset))}", 0)
+        ham = subprocess.run(["ffmpeg", "-loglevel", "error", "-ss", str(bas), "-t", str(TEMIZLEME_PARCA), "-i", str(dosya),
+                              "-vn", "-f", "f32le", "-ac", "2", "-ar", str(sr), "-"], capture_output=True).stdout
+        x = np.frombuffer(ham, np.float32)
+        if x.size < 2 * sr:
+            break
+        w = torch.from_numpy(x[: x.size // 2 * 2].reshape(-1, 2).T.copy())
+        ref = w.mean(0)
+        ort, sap = ref.mean(), ref.std() + 1e-8
+        with torch.no_grad():
+            o = apply_model(m, ((w - ort) / sap)[None], device="cpu", split=True, overlap=0.25, shifts=0, progress=False)[0]
+        v = julius.resample_frac((o[vi] * sap + ort).mean(0), sr, ORNEK).numpy()
+        i0 = int(bas * ORNEK)
+        n = min(len(v), len(ses) - i0)
+        ses[i0:i0 + n] = v[:n]
+        print(f"  temizlendi: {zaman(bas)} – {zaman(bas + n / ORNEK)} ({time.time() - t0:.0f} sn geçti)")
+        bas += TEMIZLEME_PARCA
+    return ses
+
+
 def anahtar(a):
     """Dosya anahtarı: ilk çeviri 'id', başka modelle yapılan sürüm 'id~model'."""
     return f"{a.id}~{a.surum}" if a.surum else a.id
@@ -306,7 +353,7 @@ def yarim_kaydet(a, baslik, dil, parcalar, offset, sure_sn, durdurma, onceki, ce
     Path("yarim").mkdir(exist_ok=True)
     v = {"id": a.id, "surum": a.surum, "url": a.url, "baslik": baslik, "hoca": a.hoca, "dil": dil, "model": a.model,
          "offset": round(offset, 2), "sure_sn": round(sure_sn, 1), "durdurma": durdurma,
-         "ceviri_bitti": ceviri_bitti, "tur": (onceki or {}).get("tur", 0) + 1,
+         "ceviri_bitti": ceviri_bitti, "temizle": getattr(a, "temizle", False), "tur": (onceki or {}).get("tur", 0) + 1,
          "tarih": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M"), "parcalar": parcalar}
     Path("yarim", f"{anahtar(a)}.json").write_text(json.dumps(v, ensure_ascii=False), encoding="utf-8")
     print(f"YARIM KAYDEDİLDİ ({durdurma}): {zaman(offset)} / {zaman(sure_sn)} — {len(parcalar)} parça")
@@ -323,13 +370,17 @@ def main():
     p.add_argument("--cikti", default="cikti")
     p.add_argument("--surum", default="", help="Doluysa bitmiş sesin bu modelle yeni sürümü yapılır (eskisi kalır)")
     a = p.parse_args()
+    # "+t" eki: ses önce Demucs ile temizlenir (yeni sürüm adı da bunu taşır: id~large-v3+t)
+    a.temizle = a.model.endswith("+t") or a.surum.endswith("+t") or (not a.surum and os.environ.get("TEMIZLE") == "true")
+    a.model = a.model.removesuffix("+t")
 
     # Daha önce yarım kaldıysa kaldığı yerden devam
     onceki = None
     yf = Path(__file__).resolve().parent.parent / "yarim" / f"{anahtar(a)}.json"
     if yf.exists():
         onceki = json.loads(yf.read_text(encoding="utf-8"))
-        a.model = onceki.get("model") or a.model
+        a.model = (onceki.get("model") or a.model).removesuffix("+t")
+        a.temizle = onceki.get("temizle", a.temizle)
         print(f"Kaldığı yerden devam: {zaman(onceki.get('offset', 0))} (tur {onceki.get('tur', 1) + 1})")
 
     il = ilerleme.Ilerleme(a.id, a.baslik or (onceki or {}).get("baslik") or "", a.hoca, a.model)
@@ -364,6 +415,13 @@ def _calis(a, il, onceki):
         il.guncelle("model yükleniyor", 0, zorla=True)
         ses = decode_audio(str(dosya), sampling_rate=ORNEK)
         sure_sn = len(ses) / ORNEK
+        if a.temizle and not (onceki or {}).get("ceviri_bitti"):
+            il.guncelle("ses temizleniyor", 0, zorla=True)
+            print("Ses temizleniyor (Demucs htdemucs)…")
+            try:
+                ses = sesi_temizle(dosya, ses, float((onceki or {}).get("offset") or 0), il)
+            except Exception as e:  # temizleme olmazsa ham sesle devam
+                print("Ses temizlenemedi, ham sesle devam:", e)
         if not modeller.gecerli(a.model):
             print(f"Bilinmeyen model '{a.model}', large-v3 kullanılıyor")
             a.model = "large-v3"
@@ -427,7 +485,7 @@ def _calis(a, il, onceki):
     # 1) Düz metin (okumak için)
     with open(hedef / f"{ad}.txt", "w", encoding="utf-8") as f:
         f.write(f"Başlık: {baslik}\nHoca: {a.hoca}\nKaynak: {a.url}\n")
-        f.write(f"Dil: {DILLER[dil]}  |  Süre: {sure}  |  Model: {a.model}  |  Tarih: {tarih}\n")
+        f.write(f"Dil: {DILLER[dil]}  |  Süre: {sure}  |  Model: {a.model}{' (ses temizlendi)' if a.temizle else ''}  |  Tarih: {tarih}\n")
         f.write("=" * 60 + "\n\n")
         paragraf, son = [], 0.0
         for x in parcalar:
@@ -461,7 +519,7 @@ def _calis(a, il, onceki):
         json.dump({
             "id": a.id, "surum": a.surum, "baslik": baslik, "hoca": a.hoca, "kaynak": a.url,
             "dil": dil, "sure_sn": round(sure_sn, 1), "model": a.model,
-            "tarih": tarih, "ses_dosyasi": ses_dosyasi, "parcalar": parcalar,
+            "tarih": tarih, "ses_dosyasi": ses_dosyasi, "temizlendi": a.temizle, "parcalar": parcalar,
             "tur": (onceki or {}).get("tur", 0) + 1,
         }, f, ensure_ascii=False, indent=1)
 

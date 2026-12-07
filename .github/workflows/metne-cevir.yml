@@ -13,6 +13,10 @@ on:
         type: choice
         options: [large-v3, oto, buzz-tr, buzz-uz, large-v3-tr, omni-llm-1b, omni-ctc-1b, large-v3-turbo, large-v2, medium, small]
         default: large-v3
+      temizle:
+        description: "Önce sesi temizle (Demucs: yankı, gürültü, müzik ayrılır; daha yavaş ama kötü kayıtta daha doğru)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -77,6 +81,8 @@ jobs:
           restore-keys: |
             sm-large-v3-v1
             sm-
+      - name: ffmpeg
+        run: command -v ffmpeg >/dev/null || sudo apt-get install -y -q ffmpeg >/dev/null
       - name: Omnilingual için ses kütüphanesi
         if: startsWith(env.SECILI, 'omni')
         run: sudo apt-get install -y -q libsndfile1 >/dev/null
@@ -95,6 +101,7 @@ jobs:
           ID: ${{ matrix.id }}
           SURUM: ${{ matrix.surum }}
           SECILI_MODEL: ${{ env.SECILI }}
+          TEMIZLE: ${{ inputs.temizle }}
           ILERLEME_ISSUE: ${{ needs.hazirla.outputs.issue }}
           GH_TOKEN: ${{ github.token }}
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
@@ -150,12 +157,18 @@ jobs:
           git diff --cached --quiet && { echo "Değişiklik yok"; exit 0; }
           git commit -m "Çeviri sonuçları"
           for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
+          ls gelen/cikti/*/*.json >/dev/null 2>&1 && echo "yeni=1" >> "$GITHUB_OUTPUT" || true
       - name: Süre sınırında durdurulanları kaldığı yerden devam ettir
         if: steps.kaydet.outputs.devam != ''
         env:
           GH_TOKEN: ${{ github.token }}
           DEVAM: ${{ steps.kaydet.outputs.devam }}
         run: gh workflow run metne-cevir.yml --ref "${GITHUB_REF_NAME}" -f secilen="$DEVAM"
+      - name: Yapay zekâ işlerini başlat (özet, konu önerisi, anlam araması)
+        if: steps.kaydet.outputs.yeni == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run zeka.yml --ref "${GITHUB_REF_NAME}" -f secilen=hepsi || true
       - name: Telegram'a bildir
         if: always()
         env:

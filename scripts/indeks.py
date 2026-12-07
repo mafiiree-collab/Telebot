@@ -9,7 +9,7 @@ METINLER = KOK / "metinler"
 def main():
     liste = []
     for js in sorted(METINLER.rglob("*.json")):
-        if js.name == "index.json":
+        if "[" not in js.stem:  # index.json, kutuphane.json, ana_surum.json metin değil
             continue
         try:
             v = json.loads(js.read_text(encoding="utf-8"))
@@ -21,7 +21,7 @@ def main():
             "id": v.get("id"), "surum": v.get("surum", ""), "model": v.get("model"),
             "baslik": v.get("baslik"), "hoca": v.get("hoca"),
             "kaynak": v.get("kaynak"), "dil": v.get("dil"), "sure_sn": v.get("sure_sn"),
-            "tarih": v.get("tarih"), "ses_dosyasi": v.get("ses_dosyasi"),
+            "tarih": v.get("tarih"), "ses_dosyasi": v.get("ses_dosyasi"), "temizlendi": bool(v.get("temizlendi")),
             "parca_sayisi": len(v.get("parcalar") or []),
             "json": yol, "txt": yol[:-5] + ".txt",
             "boyut": js.stat().st_size,  # bayt
