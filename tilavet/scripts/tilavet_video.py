@@ -187,6 +187,14 @@ class AyetKaresi:
         blok = len(self.lines) * lh + self.size * 0.15 + sum((len(x) + 0.35) * lh2 for _, x in self.tlines)
         y = max(L.ar_top + self.size, L.ar_top + (L.alt - L.ar_top - blok) / 2 + self.size)
         cx = L.W / 2
+        if ZEMIN:  # yarı saydam koyu kutu
+            pad = self.size * 0.6
+            kat = Image.new("RGBA", img.size, (0, 0, 0, 0))
+            ImageDraw.Draw(kat).rounded_rectangle(
+                (L.W * 0.04, y - self.size * 1.25 - pad * 0.3, L.W * 0.96, y - self.size + blok + pad * 0.5),
+                28, fill=(10, 8, 4, 150))
+            img = Image.alpha_composite(img, kat)
+            d = ImageDraw.Draw(img)
         for li, line in enumerate(self.lines):
             total = sum(w for _, _, w in line) + self.sp * (len(line) - 1)
             son = li == len(self.lines) - 1
@@ -224,17 +232,35 @@ class AyetKaresi:
         return img
 
 
+ZEMIN = False
+
+
+def renkleri_ayarla(zemin):
+    """Zemin videosunda yazılar açık renk olur."""
+    global ZEMIN, INK, TRC, TRC2
+    ZEMIN = bool(zemin)
+    if ZEMIN:
+        INK, TRC, TRC2 = (255, 255, 255), (170, 232, 200), (255, 222, 180)
+    else:
+        INK, TRC, TRC2 = (38, 34, 30), (40, 104, 78), (120, 92, 60)
+
+
 def taban(L, s, bismillah):
-    img = Image.new("RGB", (L.W, L.H), BG)
+    img = Image.new("RGBA", (L.W, L.H), (0, 0, 0, 0) if ZEMIN else BG + (255,))
     baslik_bandi(img, L, s)
     if bismillah:
         d = ImageDraw.Draw(img)
         f = F("AmiriQuran-Regular.ttf", int(L.ar_size * 0.8))
-        d.text((L.W / 2, L.bism_y), "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ", font=f, fill=INK, anchor="mm", direction="rtl")
+        bx = (L.W / 2, L.bism_y)
+        if ZEMIN:  # besmele için hafif gölge
+            d.text((bx[0] + 2, bx[1] + 3), "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ", font=f, fill=(0, 0, 0, 170), anchor="mm", direction="rtl")
+        d.text(bx, "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ", font=f, fill=INK, anchor="mm", direction="rtl")
     return img
 
 
-def video(zaman, ses, boyut, meal_secim, cikti, alt_yazi=""):
+def video(zaman, ses, boyut, meal_secim, cikti, alt_yazi="", zemin=None):
+    """zemin: arka planda dönerek oynayacak video (yoksa krem zemin)."""
+    renkleri_ayarla(zemin)
     L = Duzen(boyut)
     s = zaman["sure"]
     diller = [] if meal_secim == "yok" else meal_secim.split("+")
@@ -267,6 +293,22 @@ def video(zaman, ses, boyut, meal_secim, cikti, alt_yazi=""):
         for p, dur in liste:
             f.write(f"file '{p}'\nduration {dur:.3f}\n")
         f.write(f"file '{liste[-1][0]}'\n")
+    if zemin:
+        W, H = L.W, L.H
+        cmd = ["ffmpeg", "-y", "-loglevel", "error", "-stream_loop", "-1", "-i", zemin,
+               "-f", "concat", "-safe", "0", "-i", cl]
+        if ses:
+            cmd += ["-i", ses]
+        cmd += ["-filter_complex",
+                f"[0:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},fps=25,"
+                f"eq=brightness=-0.10:saturation=0.9,setsar=1[bg];"
+                f"[1:v]fps=25,format=rgba[ust];[bg][ust]overlay=0:0:shortest=1,format=yuv420p[v]",
+                "-map", "[v]"]
+        if ses:
+            cmd += ["-map", "2:a", "-c:a", "aac", "-b:a", "160k", "-shortest"]
+        cmd += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-movflags", "+faststart", cikti]
+        subprocess.run(cmd, check=True)
+        return cikti
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", cl]
     if ses:
         cmd += ["-i", ses, "-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", "160k", "-shortest"]
@@ -283,6 +325,7 @@ if __name__ == "__main__":
     ap.add_argument("--boyut", default="9x16", choices=["9x16", "16x9"])
     ap.add_argument("--meal", default="tr", choices=["tr", "en", "tr+en", "yok"])
     ap.add_argument("--alt", default="")
+    ap.add_argument("--zemin", help="arka plan videosu")
     ap.add_argument("--cikti", required=True)
     a = ap.parse_args()
-    video(json.load(open(a.zaman, encoding="utf-8")), a.ses, a.boyut, a.meal, a.cikti, a.alt)
+    video(json.load(open(a.zaman, encoding="utf-8")), a.ses, a.boyut, a.meal, a.cikti, a.alt, a.zemin)

@@ -17,11 +17,14 @@ on:
         type: choice
         options: [tr, en, tr+en, yok]
         default: tr
+      zemin:
+        description: "Arka plan videosu kimliği (boş = krem zemin)"
+        default: ""
 
 permissions:
   contents: write
 
-run-name: "Video: ${{ inputs.id }} ${{ inputs.boyut }} ${{ inputs.meal }}"
+run-name: "Video: ${{ inputs.id }} ${{ inputs.boyut }} ${{ inputs.meal }} ${{ inputs.zemin }}"
 
 jobs:
   yap:
@@ -37,6 +40,7 @@ jobs:
           ID: ${{ inputs.id }}
           BOYUT: ${{ inputs.boyut }}
           MEAL: ${{ inputs.meal }}
+          ZEMIN: ${{ inputs.zemin }}
           GH_TOKEN: ${{ github.token }}
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
         run: python tilavet/scripts/tilavet_yap.py

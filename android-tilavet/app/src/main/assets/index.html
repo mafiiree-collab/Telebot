@@ -53,6 +53,11 @@ nav button.acik{color:var(--ana);font-weight:600}
 #detay{position:fixed;inset:0;z-index:20;background:var(--bg);display:none;flex-direction:column}
 #detay.acik{display:flex}
 #detayGovde{flex:1;overflow-y:auto;padding:14px 14px 30px}
+.zeminler{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.zemin{flex:none;width:76px;border:2px solid var(--cizgi);border-radius:12px;overflow:hidden;background:var(--kart);cursor:pointer;padding:0;text-align:center;font-size:11px;color:var(--soluk)}
+.zemin.acik{border-color:var(--vurgu);color:var(--yazi);font-weight:700}
+.zemin .res{height:96px;background:#ffe5cc center/cover no-repeat;display:grid;place-items:center;color:#7a6c5d;font-size:12px}
+.zemin span{display:block;padding:3px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .onizleme{background:#ffe5cc;border-radius:14px;padding:16px 12px;text-align:center;color:#26221e;margin-bottom:12px}
 .onizleme .bant{display:inline-block;background:#34341a;color:#ffecd0;border:2px solid #d6a840;border-radius:8px;padding:2px 22px;font-family:"Amiri","Noto Naskh Arabic",serif;font-size:20px}
 .onizleme .ar{direction:rtl;font-family:"Amiri","Noto Naskh Arabic",serif;font-size:22px;line-height:2;margin-top:8px}
@@ -92,7 +97,8 @@ ol{padding-left:20px;margin:6px 0}
         <li>Okuyuşa dokunun, şekli ve meali seçip <b>Video yap</b>'a basın.</li>
         <li>Video hazır olunca <b>Telefona kaydet</b> → <i>Movies/Tilavet</i> klasörü.</li>
       </ol>
-      <div class="kucuk-yazi">Ses Metin'e dönmek için bota <b>metin</b> yazın. Tek bir sesi Kur'an'a göndermek için açıklamasına <b>kuran</b> yazmanız da yeter.</div>
+      <div class="kucuk-yazi">🎞 <b>Zemin videosu:</b> bota bir video gönderip açıklamasına <b>zemin</b> yazın. Hazır olunca «Video yap» ekranında zemin olarak seçilir; video arka planda dönerek oynar.</div>
+      <div class="kucuk-yazi" style="margin-top:6px">Ses Metin'e dönmek için bota <b>metin</b> yazın. Tek bir sesi Kur'an'a göndermek için açıklamasına <b>kuran</b> yazmanız da yeter.</div>
     </div>
     <div class="kart">
       <b>GitHub</b>
@@ -140,7 +146,7 @@ const $ = s => document.querySelector(s);
 const ayar = Object.assign({depo: "mafiiree-collab/Telebot", anahtar: "", tema: "sistem", boyut: "9x16", meal: "tr"},
   JSON.parse(localStorage.getItem("tilavet") || "{}"));
 const kaydetAyar = () => localStorage.setItem("tilavet", JSON.stringify(ayar));
-let gelenler = {}, videolar = [], calisanlar = [], acikId = null;
+let gelenler = {}, zeminler = {}, zeminResim = {}, videolar = [], calisanlar = [], acikId = null;
 const indirilenler = JSON.parse(localStorage.getItem("indirilenler") || "{}");
 
 function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("acik"); clearTimeout(t._z); t._z = setTimeout(() => t.classList.remove("acik"), 2600); }
@@ -184,12 +190,16 @@ async function dosyaOku(yol) {
 
 async function yenile(elle) {
   try {
-    const [g, rel] = await Promise.all([
+    const [g, rel, z] = await Promise.all([
       dosyaOku("tilavet/gelenler.json").catch(() => ({})),
-      gh(depo() + "/releases/tags/tilavet").catch(() => ({assets: []}))
+      gh(depo() + "/releases/tags/tilavet").catch(() => ({assets: []})),
+      dosyaOku("tilavet/zeminler.json").catch(() => ({}))
     ]);
     gelenler = g || {};
-    videolar = (rel.assets || []).filter(a => a.name.endsWith(".mp4")).sort((a, b) => b.created_at.localeCompare(a.created_at));
+    zeminler = z || {};
+    zeminResim = {};
+    (rel.assets || []).forEach(a => { const m = a.name.match(/^zemin_(\w+)\.jpg$/); if (m) zeminResim[m[1]] = a.browser_download_url; });
+    videolar = (rel.assets || []).filter(a => a.name.endsWith(".mp4") && !a.name.startsWith("zemin_")).sort((a, b) => b.created_at.localeCompare(a.created_at));
     if (ayar.anahtar) {
       const r = await gh(depo() + "/actions/workflows/tilavet-video.yml/runs?per_page=15").catch(() => ({workflow_runs: []}));
       calisanlar = (r.workflow_runs || []).filter(x => x.status !== "completed" || Date.now() - Date.parse(x.updated_at) < 120000);
@@ -205,8 +215,10 @@ async function yenile(elle) {
 const okuyusDizisi = () => Object.entries(gelenler).map(([url, v]) => Object.assign({url}, v)).sort((a, b) => (b.tarih || 0) - (a.tarih || 0));
 const tarih = t => t ? new Date(t * 1000).toLocaleString("tr-TR", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}) : "";
 const sure = s => s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : "";
-const videoAdi = (v, boyut, meal) => `_${boyut}_${meal.replace("+", "-")}_${v.id}.mp4`;
-const calisiyorMu = (id, boyut, meal) => calisanlar.find(r => r.status !== "completed" && (r.display_title || r.name || "").includes(`${id} ${boyut} ${meal}`));
+const videoAdi = (v, boyut, meal, z) => `_${boyut}_${meal.replace("+", "-")}${z ? "_z" + z : ""}_${v.id}.mp4`;
+const calisiyorMu = (id, boyut, meal, z) => calisanlar.find(r => r.status !== "completed" &&
+  (r.display_title || r.name || "").trim().endsWith(`${id} ${boyut} ${meal}` + (z ? " " + z : "")));
+const hazirZeminler = () => Object.values(zeminler).filter(z => z.durum === "hazir").sort((a, b) => (b.tarih || 0) - (a.tarih || 0));
 
 function durumRozet(v) {
   if (v.durum === "bulundu") return `<span class="rozet">✓ Bulundu · %${Math.round((v.guven || 0) * 100)}</span>`;
@@ -234,7 +246,7 @@ function ciz() {
 }
 
 function videoKart(a) {
-  const ad = a.name.replace(/_[0-9a-f]{10}\.mp4$/, "").replace(/_/g, " ");
+  const ad = a.name.replace(/_[0-9a-f]{10}\.mp4$/, "").replace(/_z[0-9a-f]{10}$/, " · zemin videolu").replace(/_/g, " ");
   const mb = (a.size / 1048576).toFixed(1);
   const kayitli = indirilenler[a.name];
   return `<div class="vid">
@@ -268,7 +280,7 @@ window.indirmeBitti = no => {
 
 // ---------- Detay ----------
 const detayAyar = {};
-function detayAc(url) { acikId = url; detayAyar.boyut = ayar.boyut; detayAyar.meal = ayar.meal; $("#detay").classList.add("acik"); detayCiz(); }
+function detayAc(url) { acikId = url; detayAyar.boyut = ayar.boyut; detayAyar.meal = ayar.meal; detayAyar.zemin = ayar.zemin || ""; $("#detay").classList.add("acik"); detayCiz(); }
 function detayKapat() { acikId = null; $("#detay").classList.remove("acik"); }
 window.geri = () => { if (acikId) { detayKapat(); return true; } return false; };
 
@@ -283,8 +295,10 @@ function detayCiz() {
     return;
   }
   const hazir = videolar.filter(a => a.name.endsWith("_" + v.id + ".mp4"));
-  const bu = videolar.find(a => a.name.endsWith(videoAdi(v, detayAyar.boyut, detayAyar.meal)));
-  const calisan = calisiyorMu(v.id, detayAyar.boyut, detayAyar.meal);
+  if (detayAyar.zemin && !hazirZeminler().some(z => z.id === detayAyar.zemin)) detayAyar.zemin = "";
+  const bu = videolar.find(a => a.name.endsWith(videoAdi(v, detayAyar.boyut, detayAyar.meal, detayAyar.zemin)));
+  const calisan = calisiyorMu(v.id, detayAyar.boyut, detayAyar.meal, detayAyar.zemin);
+  const bekleyenZemin = Object.values(zeminler).filter(z => z.durum === "bekliyor").length;
   g.innerHTML = `
     <div class="onizleme">
       <span class="bant">سُورَةُ ${esc(v.ad_ar)}</span>
@@ -298,6 +312,12 @@ function detayCiz() {
       <div class="secim" id="dBoyut"><button data-v="9x16">Dikey 9:16</button><button data-v="16x9">Yatay 16:9</button></div>
       <label>Meal</label>
       <div class="secim" id="dMeal"><button data-v="tr">Türkçe</button><button data-v="en">English</button><button data-v="tr+en">İkisi</button><button data-v="yok">Yok</button></div>
+      <label>Zemin</label>
+      <div class="zeminler" id="dZemin">
+        <button class="zemin" data-v=""><div class="res">Krem</div><span>Krem zemin</span></button>
+        ${hazirZeminler().map(z => `<button class="zemin" data-v="${esc(z.id)}"><div class="res" style="background-image:url('${esc(zeminResim[z.id] || "")}')"></div><span>${esc(z.baslik || "Zemin")}</span></button>`).join("")}
+      </div>
+      <div class="kucuk-yazi" style="margin-top:4px">${bekleyenZemin ? `<span class="dondur" style="width:10px;height:10px"></span> ${bekleyenZemin} zemin videosu hazırlanıyor · ` : ""}Yeni zemin: bota açıklaması <b>zemin</b> olan bir video gönderin.</div>
       <div style="margin-top:14px">
         ${bu ? videoKart(bu) : calisan ? `<div class="vid"><b>Video hazırlanıyor…</b><div class="kucuk-yazi">1-3 dakika sürer, hazır olunca burada çıkar.</div><div class="ilerleme"><i></i></div></div>`
           : `<button class="btn tam" onclick="videoYap()" ${ayar.anahtar ? "" : "disabled"}>🎬 Video yap</button>
@@ -305,7 +325,7 @@ function detayCiz() {
       </div>
     </div>
     ${hazir.filter(a => a !== bu).length ? `<div class="kucuk-yazi" style="margin:4px 4px 8px">Bu okuyuşun diğer videoları</div>` + hazir.filter(a => a !== bu).map(videoKart).join("") : ""}`;
-  for (const [id, k] of [["#dBoyut", "boyut"], ["#dMeal", "meal"]]) {
+  for (const [id, k] of [["#dBoyut", "boyut"], ["#dMeal", "meal"], ["#dZemin", "zemin"]]) {
     const el = $(id);
     el.querySelectorAll("button").forEach(b => b.classList.toggle("acik", b.dataset.v === detayAyar[k]));
     el.onclick = e => { const b = e.target.closest("button"); if (!b) return; detayAyar[k] = b.dataset.v; detayCiz(); };
@@ -316,8 +336,9 @@ async function videoYap() {
   const v = gelenler[acikId];
   try {
     await gh(depo() + "/actions/workflows/tilavet-video.yml/dispatches", {method: "POST",
-      body: JSON.stringify({ref: "main", inputs: {id: v.id, boyut: detayAyar.boyut, meal: detayAyar.meal}})});
-    calisanlar.push({status: "queued", display_title: `Video: ${v.id} ${detayAyar.boyut} ${detayAyar.meal}`, updated_at: new Date().toISOString()});
+      body: JSON.stringify({ref: "main", inputs: {id: v.id, boyut: detayAyar.boyut, meal: detayAyar.meal, zemin: detayAyar.zemin}})});
+    ayar.zemin = detayAyar.zemin; kaydetAyar();
+    calisanlar.push({status: "queued", display_title: `Video: ${v.id} ${detayAyar.boyut} ${detayAyar.meal} ${detayAyar.zemin}`, updated_at: new Date().toISOString()});
     toast("Başladı ✓ Hazır olunca Telegram'a da gelir");
     ciz();
   } catch (e) { toast(e.message); }

@@ -49,7 +49,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add tilavet/gelenler.json tilavet/takip
+          git add tilavet/gelenler.json tilavet/zeminler.json tilavet/takip
           git diff --cached --quiet && exit 0
           git commit -m "Tilavet: okuyuşlar bulundu"
           for i in 1 2 3; do git pull --rebase -X theirs && git push && break; sleep 5; done

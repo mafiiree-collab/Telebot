@@ -12,17 +12,22 @@ sys.path.insert(0, str(Path(__file__).parent))
 import tilavet_video as V
 
 i, boyut, meal = os.environ["ID"], os.environ.get("BOYUT", "9x16"), os.environ.get("MEAL", "tr")
+zid = (os.environ.get("ZEMIN") or "").strip()
 takip = json.loads((KOK / "tilavet" / "takip" / f"{i}.json").read_text(encoding="utf-8"))
 s = takip["sure"]
 a1, a2 = takip["ayetler"][0]["a"], takip["ayetler"][-1]["a"]
 ad = V.NAMES["tr"][s - 1].replace("'", "").replace(" ", "-")
-ad = f"{ad}_{a1}-{a2}_{boyut}_{meal.replace('+', '-')}_{i}.mp4"
+ad = f"{ad}_{a1}-{a2}_{boyut}_{meal.replace('+', '-')}" + (f"_z{zid}" if zid else "") + f"_{i}.mp4"
 
 with tempfile.TemporaryDirectory() as tmp:
     ses = os.path.join(tmp, f"ses_{i}.m4a")
     subprocess.run(["gh", "release", "download", "tilavet", "-p", f"ses_{i}.m4a", "-D", tmp, "--clobber"], check=True)
+    zemin = None
+    if zid:
+        subprocess.run(["gh", "release", "download", "tilavet", "-p", f"zemin_{zid}.mp4", "-D", tmp, "--clobber"], check=True)
+        zemin = os.path.join(tmp, f"zemin_{zid}.mp4")
     cikti = os.path.join(tmp, ad)
-    V.video(takip, ses, boyut, meal, cikti)
+    V.video(takip, ses, boyut, meal, cikti, zemin=zemin)
     subprocess.run(["gh", "release", "upload", "tilavet", cikti, "--clobber"], check=True)
     print("Hazır:", ad, os.path.getsize(cikti) // 1024, "KB")
     # Telegram'a da gönder (50 MB'a kadar)

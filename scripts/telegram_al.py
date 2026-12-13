@@ -32,7 +32,8 @@ YARDIM = (
     "• /ara sabır — bütün metinlerde arar, dakika:saniye ile gösterir\n"
     "• /liste — hocalar ve kayıt sayıları\n"
     "• kuran — bundan sonraki sesler Tilavet Video'ya gider (Kur'an'da bulunur, kelime takipli video olur)\n"
-    "• metin — tekrar Ses Metin'e döner (ya da tek bir sesin açıklamasına «kuran» yazın)\n\n"
+    "• metin — tekrar Ses Metin'e döner (ya da tek bir sesin açıklamasına «kuran» yazın)\n"
+    "• Açıklaması «zemin» olan video → Tilavet videolarının arka planında oynar\n\n"
     "Bot mesajlara birkaç dakikada bir bakar; cevap biraz gecikebilir.\n"
     "Gönderdikleriniz uygulamada «Gelenler»de görünür; çevirmek istediklerinizi oradan seçersiniz."
 )
@@ -180,6 +181,8 @@ def main():
     TILAVET = KOK / "tilavet" / "gelenler.json"  # Kur'an okuyuşları (Tilavet Video)
     tilavet = json.loads(TILAVET.read_text(encoding="utf-8")) if TILAVET.exists() else {}
     tilavet_yeni = []
+    ZEMINLER = KOK / "tilavet" / "zeminler.json"  # arka planda oynayacak videolar
+    zeminler = json.loads(ZEMINLER.read_text(encoding="utf-8")) if ZEMINLER.exists() else {}
     for g in guncellemeler:
         offset = g["update_id"] + 1
         m = g.get("message")
@@ -229,6 +232,13 @@ def main():
         if not tur:
             continue
         url = f"tg://{chat}/{m['message_id']}"
+        if (m.get("caption") or "").strip().lower().startswith("zemin"):
+            if bilgi["tur"] != "video":
+                yaz(chat, "Zemin için video gönderin (açıklamasına «zemin» yazarak).")
+                continue
+            zeminler.setdefault(url, dict(bilgi, baslik=temiz((m.get("caption") or "")[5:]) or baslik, durum="bekliyor"))
+            tilavet_yeni.append(chat)
+            continue
         if ayar.get("mod") == "kuran" or (m.get("caption") or "").strip().lower().startswith(("kuran", "tilavet")):
             tilavet.setdefault(url, dict(bilgi, baslik=baslik, durum="bekliyor"))
             tilavet_yeni.append(chat)
@@ -257,10 +267,11 @@ def main():
             LINKLER.write_text(mevcut.rstrip("\n") + "\n" + "\n".join(ek) + "\n", encoding="utf-8")
 
     for chat in sorted(set(tilavet_yeni)):
-        yaz(chat, f"📖 {tilavet_yeni.count(chat)} okuyuş alındı. Kur'an'da aranıyor; bulununca haber veririm.")
+        yaz(chat, f"✅ {tilavet_yeni.count(chat)} dosya alındı (okuyuş / zemin). Hazırlanıyor; bitince haber veririm.")
     if tilavet_yeni:
         TILAVET.parent.mkdir(exist_ok=True)
         TILAVET.write_text(json.dumps(tilavet, ensure_ascii=False, indent=1), encoding="utf-8")
+        ZEMINLER.write_text(json.dumps(zeminler, ensure_ascii=False, indent=1), encoding="utf-8")
     durum["offset"] = offset
     DURUM.write_text(json.dumps(durum, ensure_ascii=False, indent=1), encoding="utf-8")
     DOSYALAR.write_text(json.dumps(dosyalar, ensure_ascii=False, indent=1), encoding="utf-8")
