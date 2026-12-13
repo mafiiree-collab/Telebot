@@ -30,7 +30,9 @@ YARDIM = (
     "• Sonra sesleri toplu iletin (ses, sesli mesaj, video, mp3) ya da link atın.\n"
     "• /durum — ayarlar, kaç ses bitti, kaç tane sırada\n"
     "• /ara sabır — bütün metinlerde arar, dakika:saniye ile gösterir\n"
-    "• /liste — hocalar ve kayıt sayıları\n\n"
+    "• /liste — hocalar ve kayıt sayıları\n"
+    "• kuran — bundan sonraki sesler Tilavet Video'ya gider (Kur'an'da bulunur, kelime takipli video olur)\n"
+    "• metin — tekrar Ses Metin'e döner (ya da tek bir sesin açıklamasına «kuran» yazın)\n\n"
     "Bot mesajlara birkaç dakikada bir bakar; cevap biraz gecikebilir.\n"
     "Gönderdikleriniz uygulamada «Gelenler»de görünür; çevirmek istediklerinizi oradan seçersiniz."
 )
@@ -175,6 +177,9 @@ def main():
     dosyalar = json.loads(DOSYALAR.read_text(encoding="utf-8")) if DOSYALAR.exists() else {}
     guncellemeler = api("getUpdates", offset=offset, timeout=0, allowed_updates='["message"]')
     yeni = {}  # chat_id -> [(hoca, satır)]
+    TILAVET = KOK / "tilavet" / "gelenler.json"  # Kur'an okuyuşları (Tilavet Video)
+    tilavet = json.loads(TILAVET.read_text(encoding="utf-8")) if TILAVET.exists() else {}
+    tilavet_yeni = []
     for g in guncellemeler:
         offset = g["update_id"] + 1
         m = g.get("message")
@@ -205,6 +210,13 @@ def main():
                 yaz(chat, ara(metin[4:].strip()))
             elif k == "/liste":
                 yaz(chat, hoca_listesi())
+            elif k in ("kuran", "/kuran", "tilavet", "/tilavet"):
+                ayar["mod"] = "kuran"
+                yaz(chat, "📖 Kur'an modu ✓\nGöndereceğiniz okuyuşlar Kur'an'da bulunup kelime takipli videoya hazırlanır "
+                          "(Tilavet Video uygulamasında görünür).\nSes Metin'e dönmek için: metin")
+            elif k in ("metin", "/metin"):
+                ayar["mod"] = ""
+                yaz(chat, "📝 Ses Metin modu ✓")
             else:
                 linkler = re.findall(r"https?://\S+", metin)
                 for u in linkler:  # bota düz link de atılabilir
@@ -216,8 +228,12 @@ def main():
         tur, baslik, bilgi = medya(m)
         if not tur:
             continue
-        hoca = ayar["hoca"] or temiz(kaynak_adi(m), 60) or "Telegram"
         url = f"tg://{chat}/{m['message_id']}"
+        if ayar.get("mod") == "kuran" or (m.get("caption") or "").strip().lower().startswith(("kuran", "tilavet")):
+            tilavet.setdefault(url, dict(bilgi, baslik=baslik, durum="bekliyor"))
+            tilavet_yeni.append(chat)
+            continue
+        hoca = ayar["hoca"] or temiz(kaynak_adi(m), 60) or "Telegram"
         yeni.setdefault(chat, []).append((hoca, ayar["dil"], baslik, url))
         dosyalar[url] = bilgi
 
@@ -240,6 +256,11 @@ def main():
         if ek:
             LINKLER.write_text(mevcut.rstrip("\n") + "\n" + "\n".join(ek) + "\n", encoding="utf-8")
 
+    for chat in sorted(set(tilavet_yeni)):
+        yaz(chat, f"📖 {tilavet_yeni.count(chat)} okuyuş alındı. Kur'an'da aranıyor; bulununca haber veririm.")
+    if tilavet_yeni:
+        TILAVET.parent.mkdir(exist_ok=True)
+        TILAVET.write_text(json.dumps(tilavet, ensure_ascii=False, indent=1), encoding="utf-8")
     durum["offset"] = offset
     DURUM.write_text(json.dumps(durum, ensure_ascii=False, indent=1), encoding="utf-8")
     DOSYALAR.write_text(json.dumps(dosyalar, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -247,7 +268,7 @@ def main():
     cikis = os.environ.get("GITHUB_OUTPUT")
     if cikis:
         with open(cikis, "a") as f:
-            f.write(f"yeni={toplam}\n")
+            f.write(f"yeni={toplam}\ntilavet={len(tilavet_yeni)}\n")
 
 
 if __name__ == "__main__":

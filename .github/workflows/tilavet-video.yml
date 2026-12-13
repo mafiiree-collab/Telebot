@@ -1,0 +1,42 @@
+name: Tilavet – Video Yap
+
+# Uygulamadan başlatılır: bulunan bir okuyuştan kelime takipli MP4 yapar (release 'tilavet').
+on:
+  workflow_dispatch:
+    inputs:
+      id:
+        description: "Okuyuş kimliği"
+        required: true
+      boyut:
+        description: "Video şekli"
+        type: choice
+        options: ["9x16", "16x9"]
+        default: "9x16"
+      meal:
+        description: "Meal"
+        type: choice
+        options: [tr, en, tr+en, yok]
+        default: tr
+
+permissions:
+  contents: write
+
+run-name: "Video: ${{ inputs.id }} ${{ inputs.boyut }} ${{ inputs.meal }}"
+
+jobs:
+  yap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libraqm0 libfribidi0 >/dev/null
+          pip install -q pillow
+      - name: Video yap
+        env:
+          ID: ${{ inputs.id }}
+          BOYUT: ${{ inputs.boyut }}
+          MEAL: ${{ inputs.meal }}
+          GH_TOKEN: ${{ github.token }}
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+        run: python tilavet/scripts/tilavet_yap.py

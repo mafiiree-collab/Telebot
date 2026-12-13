@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tilavet Video</title>
+<style>
+:root{
+  --bg:#fff4e8; --kart:#fff; --yazi:#26221e; --soluk:#7a6c5d; --cizgi:#f0dcc6;
+  --ana:#28684e; --ana2:#e2f0e8; --ust:#34341a; --altin:#d6a840; --vurgu:#f0a028; --hata:#c0392b;
+}
+html[data-tema=koyu]{--bg:#16140f;--kart:#211e17;--yazi:#efe6da;--soluk:#a89a88;--cizgi:#3a3428;--ana:#4fb487;--ana2:#203a2e;--ust:#22220f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--yazi);font:16px/1.5 system-ui,-apple-system,Roboto,sans-serif}
+button,input,select{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:12px 16px;background:var(--ust);color:#fff;border-bottom:3px solid var(--altin)}
+header h1{flex:1;margin:0;font-size:19px;font-weight:650}
+.ikon{background:none;border:0;padding:6px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:inherit}
+.ikon svg{width:24px;height:24px}
+main{padding:14px 14px 90px}
+.sayfa{display:none}.sayfa.acik{display:block}
+.kart{background:var(--kart);border:1px solid var(--cizgi);border-radius:14px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:13px;color:var(--soluk);margin:12px 0 5px}
+input[type=text],input[type=password]{width:100%;padding:11px 12px;border:1px solid var(--cizgi);border-radius:10px;background:var(--bg);outline:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 16px;border-radius:10px;border:0;background:var(--ana);color:#fff;font-weight:600;cursor:pointer}
+.btn.ikinci{background:var(--ana2);color:var(--ana)}
+.btn.kucuk{padding:7px 11px;font-size:13px;border-radius:8px}
+.btn.tam{width:100%}
+.btn:disabled{opacity:.5}
+.satir{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.secim{display:flex;background:var(--bg);border:1px solid var(--cizgi);border-radius:10px;padding:3px;gap:2px}
+.secim button{flex:1;border:0;background:none;padding:9px 4px;border-radius:8px;cursor:pointer;font-size:14px}
+.secim button.acik{background:var(--ana);color:#fff;font-weight:600}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;background:var(--kart);border-top:1px solid var(--cizgi);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;padding:8px 0 10px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--soluk);cursor:pointer}
+nav button svg{width:24px;height:24px}
+nav button.acik{color:var(--ana);font-weight:600}
+.okuyus{display:flex;gap:12px;align-items:center;padding:12px;background:var(--kart);border:1px solid var(--cizgi);border-radius:14px;margin-bottom:8px;cursor:pointer}
+.rozet-sure{flex:none;width:54px;height:54px;border-radius:12px;background:var(--ust);color:#fff;display:grid;place-items:center;border:2px solid var(--altin)}
+.rozet-sure b{font-family:"Amiri","Noto Naskh Arabic",serif;font-size:17px;line-height:1}
+.govde{flex:1;min-width:0}
+.baslik{font-weight:650;overflow-wrap:anywhere}
+.kucuk-yazi{font-size:13px;color:var(--soluk);overflow-wrap:anywhere}
+.rozet{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;background:var(--ana2);color:var(--ana);white-space:nowrap}
+.rozet.bekle{background:#fdf1d8;color:#a36a12}
+.rozet.hata{background:#fbe3e0;color:var(--hata)}
+.bos{text-align:center;color:var(--soluk);padding:34px 14px}
+.dondur{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:d .8s linear infinite;display:inline-block;vertical-align:-3px}
+@keyframes d{to{transform:rotate(360deg)}}
+#toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:90%;text-align:center}
+#toast.acik{opacity:.95}
+/* Detay */
+#detay{position:fixed;inset:0;z-index:20;background:var(--bg);display:none;flex-direction:column}
+#detay.acik{display:flex}
+#detayGovde{flex:1;overflow-y:auto;padding:14px 14px 30px}
+.onizleme{background:#ffe5cc;border-radius:14px;padding:16px 12px;text-align:center;color:#26221e;margin-bottom:12px}
+.onizleme .bant{display:inline-block;background:#34341a;color:#ffecd0;border:2px solid #d6a840;border-radius:8px;padding:2px 22px;font-family:"Amiri","Noto Naskh Arabic",serif;font-size:20px}
+.onizleme .ar{direction:rtl;font-family:"Amiri","Noto Naskh Arabic",serif;font-size:22px;line-height:2;margin-top:8px}
+.onizleme .ar .su{color:#f0a028}
+.onizleme .tr{color:#28684e;font-weight:600;font-size:14px;margin-top:4px}
+.onizleme .en{color:#785c3c;font-weight:600;font-size:13px}
+video{width:100%;max-height:70vh;border-radius:12px;background:#000;margin-top:8px}
+.vid{padding:12px;background:var(--kart);border:1px solid var(--cizgi);border-radius:14px;margin-bottom:8px}
+.ilerleme{height:6px;border-radius:6px;background:var(--cizgi);overflow:hidden;margin-top:8px}
+.ilerleme i{display:block;height:100%;width:40%;background:var(--vurgu);animation:k 1.4s ease-in-out infinite}
+@keyframes k{0%{margin-left:-40%}100%{margin-left:100%}}
+ol{padding-left:20px;margin:6px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="ustBaslik">Tilavet Video</h1>
+  <button class="ikon" onclick="yenile(true)" title="Yenile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg></button>
+</header>
+
+<main>
+  <section class="sayfa acik" id="s-okuyuslar">
+    <div id="okuyusListe"></div>
+  </section>
+
+  <section class="sayfa" id="s-videolar">
+    <div id="videoListe"></div>
+  </section>
+
+  <section class="sayfa" id="s-ayarlar">
+    <div class="kart">
+      <b>Nasıl kullanılır?</b>
+      <ol class="kucuk-yazi">
+        <li>Telegram botunuza <b>kuran</b> yazın (bir kere).</li>
+        <li>Kur'an okuyuşunuzu (ses ya da video) bota gönderin.</li>
+        <li>Bot okuyuşu Kur'an'da bulur, haber verir; burada <b>Okuyuşlar</b>'da görünür.</li>
+        <li>Okuyuşa dokunun, şekli ve meali seçip <b>Video yap</b>'a basın.</li>
+        <li>Video hazır olunca <b>Telefona kaydet</b> → <i>Movies/Tilavet</i> klasörü.</li>
+      </ol>
+      <div class="kucuk-yazi">Ses Metin'e dönmek için bota <b>metin</b> yazın. Tek bir sesi Kur'an'a göndermek için açıklamasına <b>kuran</b> yazmanız da yeter.</div>
+    </div>
+    <div class="kart">
+      <b>GitHub</b>
+      <label>Depo (sahip/ad)</label>
+      <input type="text" id="aDepo" placeholder="mafiiree-collab/Telebot">
+      <label>Anahtar (classic token: repo + workflow) — video başlatmak için gerekli</label>
+      <input type="password" id="aAnahtar" placeholder="ghp_...">
+      <div class="satir" style="margin-top:10px">
+        <button class="btn" onclick="ayarKaydet()">Kaydet</button>
+        <button class="btn ikinci kucuk" onclick="Android.ac('https://github.com/settings/tokens/new?scopes=repo,workflow&description=Tilavet%20Video')">Anahtar sayfasını aç</button>
+      </div>
+    </div>
+    <div class="kart">
+      <b>Görünüm</b>
+      <label>Tema</label>
+      <div class="secim" id="temaSec">
+        <button data-v="sistem">Sistem</button><button data-v="acik">Açık</button><button data-v="koyu">Koyu</button>
+      </div>
+      <label>Varsayılan video şekli</label>
+      <div class="secim" id="vBoyut"><button data-v="9x16">Dikey 9:16</button><button data-v="16x9">Yatay 16:9</button></div>
+      <label>Varsayılan meal</label>
+      <div class="secim" id="vMeal"><button data-v="tr">Türkçe</button><button data-v="en">English</button><button data-v="tr+en">İkisi</button><button data-v="yok">Yok</button></div>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button class="acik" data-s="okuyuslar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 8h6M9 12h4"/></svg>Okuyuşlar</button>
+  <button data-s="videolar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg>Videolar</button>
+  <button data-s="ayarlar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ayarlar</button>
+</nav>
+
+<div id="detay">
+  <header>
+    <button class="ikon" onclick="detayKapat()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1 id="detayBaslik"></h1>
+  </header>
+  <div id="detayGovde"></div>
+</div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const ayar = Object.assign({depo: "mafiiree-collab/Telebot", anahtar: "", tema: "sistem", boyut: "9x16", meal: "tr"},
+  JSON.parse(localStorage.getItem("tilavet") || "{}"));
+const kaydetAyar = () => localStorage.setItem("tilavet", JSON.stringify(ayar));
+let gelenler = {}, videolar = [], calisanlar = [], acikId = null;
+const indirilenler = JSON.parse(localStorage.getItem("indirilenler") || "{}");
+
+function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("acik"); clearTimeout(t._z); t._z = setTimeout(() => t.classList.remove("acik"), 2600); }
+window.toast = toast;
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+
+function temaUygula() {
+  const koyu = ayar.tema === "koyu" || (ayar.tema === "sistem" && window.Android && Android.sistemKoyu());
+  document.documentElement.dataset.tema = koyu ? "koyu" : "acik";
+}
+window.temaUygula = temaUygula;
+
+function secimBagla(id, anahtar, sonra) {
+  const el = $(id);
+  const ciz = () => el.querySelectorAll("button").forEach(b => b.classList.toggle("acik", b.dataset.v === ayar[anahtar]));
+  el.onclick = e => { const b = e.target.closest("button"); if (!b) return; ayar[anahtar] = b.dataset.v; kaydetAyar(); ciz(); sonra && sonra(); };
+  ciz();
+}
+
+// ---------- GitHub ----------
+async function gh(yol, sec = {}) {
+  const h = {Accept: "application/vnd.github+json"};
+  if (ayar.anahtar) h.Authorization = "Bearer " + ayar.anahtar;
+  const r = await fetch("https://api.github.com" + yol, Object.assign({cache: "no-store"}, sec, {headers: Object.assign(h, sec.headers || {})}));
+  if (!r.ok) throw new Error(r.status === 401 ? "Anahtar geçersiz" : r.status === 404 ? "Bulunamadı (depo adı / anahtar?)" : "GitHub " + r.status);
+  return r.status === 204 ? null : r.json();
+}
+const depo = () => "/repos/" + ayar.depo;
+
+async function dosyaOku(yol) {
+  if (ayar.anahtar) {
+    const r = await fetch(`https://api.github.com${depo()}/contents/${yol}`, {cache: "no-store",
+      headers: {Accept: "application/vnd.github.raw", Authorization: "Bearer " + ayar.anahtar}});
+    if (!r.ok) throw new Error("GitHub " + r.status);
+    return r.json();
+  }
+  const r = await fetch(`https://raw.githubusercontent.com/${ayar.depo}/main/${yol}?t=${Date.now()}`, {cache: "no-store"});
+  if (!r.ok) throw new Error("Okunamadı " + r.status);
+  return r.json();
+}
+
+async function yenile(elle) {
+  try {
+    const [g, rel] = await Promise.all([
+      dosyaOku("tilavet/gelenler.json").catch(() => ({})),
+      gh(depo() + "/releases/tags/tilavet").catch(() => ({assets: []}))
+    ]);
+    gelenler = g || {};
+    videolar = (rel.assets || []).filter(a => a.name.endsWith(".mp4")).sort((a, b) => b.created_at.localeCompare(a.created_at));
+    if (ayar.anahtar) {
+      const r = await gh(depo() + "/actions/workflows/tilavet-video.yml/runs?per_page=15").catch(() => ({workflow_runs: []}));
+      calisanlar = (r.workflow_runs || []).filter(x => x.status !== "completed" || Date.now() - Date.parse(x.updated_at) < 120000);
+      const b = await gh(depo() + "/actions/workflows/tilavet-bul.yml/runs?per_page=3").catch(() => ({workflow_runs: []}));
+      window.bulCalisiyor = (b.workflow_runs || []).some(x => x.status !== "completed");
+    }
+    ciz();
+    if (elle) toast("Güncellendi");
+  } catch (e) { toast(e.message); }
+}
+
+// ---------- Listeler ----------
+const okuyusDizisi = () => Object.entries(gelenler).map(([url, v]) => Object.assign({url}, v)).sort((a, b) => (b.tarih || 0) - (a.tarih || 0));
+const tarih = t => t ? new Date(t * 1000).toLocaleString("tr-TR", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}) : "";
+const sure = s => s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : "";
+const videoAdi = (v, boyut, meal) => `_${boyut}_${meal.replace("+", "-")}_${v.id}.mp4`;
+const calisiyorMu = (id, boyut, meal) => calisanlar.find(r => r.status !== "completed" && (r.display_title || r.name || "").includes(`${id} ${boyut} ${meal}`));
+
+function durumRozet(v) {
+  if (v.durum === "bulundu") return `<span class="rozet">✓ Bulundu · %${Math.round((v.guven || 0) * 100)}</span>`;
+  if (v.durum === "hata") return `<span class="rozet hata">Bulunamadı</span>`;
+  return `<span class="rozet bekle"><span class="dondur" style="width:10px;height:10px"></span> Kur'an'da aranıyor</span>`;
+}
+
+function ciz() {
+  const l = okuyusDizisi();
+  $("#okuyusListe").innerHTML = l.length ? l.map(v => `
+    <div class="okuyus" onclick="detayAc('${esc(v.url)}')">
+      <div class="rozet-sure"><b>${esc(v.ad_ar || "؟")}</b></div>
+      <div class="govde">
+        <div class="baslik">${v.durum === "bulundu" ? esc(v.ad_tr) + " " + esc(v.aralik) : esc(v.baslik || "Okuyuş")}</div>
+        <div class="kucuk-yazi">${esc(v.baslik || "")} ${v.sure ? "· " + sure(v.sure) : ""} · ${tarih(v.tarih)}</div>
+        <div style="margin-top:4px">${durumRozet(v)}</div>
+      </div>
+    </div>`).join("") : `<div class="bos">Henüz okuyuş yok.<br><br>Telegram botunuza <b>kuran</b> yazın, sonra okuyuşunuzu gönderin.<br>Birkaç dakika içinde burada görünür.</div>`;
+
+  $("#videoListe").innerHTML = (calisanlar.filter(r => r.status !== "completed").map(r => `
+    <div class="vid"><b>${esc((r.display_title || "").replace("Video: ", ""))}</b>
+    <div class="kucuk-yazi">Video hazırlanıyor…</div><div class="ilerleme"><i></i></div></div>`).join("")) +
+    (videolar.length ? videolar.map(a => videoKart(a)).join("") : `<div class="bos">Henüz video yok.</div>`);
+  if (acikId) detayCiz();
+}
+
+function videoKart(a) {
+  const ad = a.name.replace(/_[0-9a-f]{10}\.mp4$/, "").replace(/_/g, " ");
+  const mb = (a.size / 1048576).toFixed(1);
+  const kayitli = indirilenler[a.name];
+  return `<div class="vid">
+    <div class="baslik">${esc(ad)}</div>
+    <div class="kucuk-yazi">${mb} MB · ${new Date(a.created_at).toLocaleString("tr-TR", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"})}${kayitli ? " · ✓ telefonda" : ""}</div>
+    <div class="satir" style="margin-top:8px">
+      <button class="btn kucuk" onclick="kaydet('${esc(a.browser_download_url)}','${esc(a.name)}')">⬇ Telefona kaydet</button>
+      <button class="btn ikinci kucuk" onclick="izle(this,'${esc(a.browser_download_url)}')">▶ İzle</button>
+      <button class="btn ikinci kucuk" onclick="Android.paylas('Tilavet','${esc(a.browser_download_url)}')">Paylaş</button>
+    </div></div>`;
+}
+
+function izle(btn, url) {
+  const k = btn.closest(".vid");
+  const v = k.querySelector("video");
+  if (v) { v.remove(); return; }
+  k.insertAdjacentHTML("beforeend", `<video src="${esc(url)}" controls autoplay playsinline></video>`);
+}
+
+const indirmeNo = {};
+function kaydet(url, ad) {
+  if (!window.Android) { location.href = url; return; }
+  const no = Android.indir(url, ad.replace(/_[0-9a-f]{10}\.mp4$/, ".mp4"));
+  if (no >= 0) { indirmeNo[no] = ad; toast("İndiriliyor… → Movies/Tilavet"); }
+}
+window.indirmeBitti = no => {
+  const ad = indirmeNo[no]; if (!ad) return;
+  indirilenler[ad] = Date.now(); localStorage.setItem("indirilenler", JSON.stringify(indirilenler));
+  toast("✓ Telefona kaydedildi: Movies/Tilavet"); ciz();
+};
+
+// ---------- Detay ----------
+const detayAyar = {};
+function detayAc(url) { acikId = url; detayAyar.boyut = ayar.boyut; detayAyar.meal = ayar.meal; $("#detay").classList.add("acik"); detayCiz(); }
+function detayKapat() { acikId = null; $("#detay").classList.remove("acik"); }
+window.geri = () => { if (acikId) { detayKapat(); return true; } return false; };
+
+function detayCiz() {
+  const v = Object.assign({url: acikId}, gelenler[acikId] || {});
+  $("#detayBaslik").textContent = v.durum === "bulundu" ? `${v.ad_tr} ${v.aralik}` : (v.baslik || "Okuyuş");
+  const g = $("#detayGovde");
+  if (v.durum !== "bulundu") {
+    g.innerHTML = `<div class="kart">${durumRozet(v)}<p class="kucuk-yazi">${esc(v.baslik || "")}</p>
+      ${v.durum === "hata" ? `<p class="kucuk-yazi">${esc(v.hata || "")}</p><button class="btn tam" onclick="yenidenDene()">Yeniden ara</button>`
+        : `<p class="kucuk-yazi">Okuyuş indiriliyor ve Kur'an'da aranıyor. Uzunluğuna göre birkaç dakika sürer; bot bitince haber verir.</p>`}</div>`;
+    return;
+  }
+  const hazir = videolar.filter(a => a.name.endsWith("_" + v.id + ".mp4"));
+  const bu = videolar.find(a => a.name.endsWith(videoAdi(v, detayAyar.boyut, detayAyar.meal)));
+  const calisan = calisiyorMu(v.id, detayAyar.boyut, detayAyar.meal);
+  g.innerHTML = `
+    <div class="onizleme">
+      <span class="bant">سُورَةُ ${esc(v.ad_ar)}</span>
+      <div class="ar">… <span class="su">كَلِمَة</span> …</div>
+      ${detayAyar.meal.includes("tr") ? `<div class="tr">Türkçe meal</div>` : ""}
+      ${detayAyar.meal.includes("en") ? `<div class="${detayAyar.meal === "en" ? "tr" : "en"}">English translation</div>` : ""}
+      <div class="kucuk-yazi" style="color:#7a6c5d;margin-top:6px">${v.aralik} · eşleşme %${Math.round((v.guven || 0) * 100)} · sizin sesiniz</div>
+    </div>
+    <div class="kart">
+      <label style="margin-top:0">Video şekli</label>
+      <div class="secim" id="dBoyut"><button data-v="9x16">Dikey 9:16</button><button data-v="16x9">Yatay 16:9</button></div>
+      <label>Meal</label>
+      <div class="secim" id="dMeal"><button data-v="tr">Türkçe</button><button data-v="en">English</button><button data-v="tr+en">İkisi</button><button data-v="yok">Yok</button></div>
+      <div style="margin-top:14px">
+        ${bu ? videoKart(bu) : calisan ? `<div class="vid"><b>Video hazırlanıyor…</b><div class="kucuk-yazi">1-3 dakika sürer, hazır olunca burada çıkar.</div><div class="ilerleme"><i></i></div></div>`
+          : `<button class="btn tam" onclick="videoYap()" ${ayar.anahtar ? "" : "disabled"}>🎬 Video yap</button>
+             ${ayar.anahtar ? "" : `<p class="kucuk-yazi">Video başlatmak için Ayarlar'a GitHub anahtarını girin.</p>`}`}
+      </div>
+    </div>
+    ${hazir.filter(a => a !== bu).length ? `<div class="kucuk-yazi" style="margin:4px 4px 8px">Bu okuyuşun diğer videoları</div>` + hazir.filter(a => a !== bu).map(videoKart).join("") : ""}`;
+  for (const [id, k] of [["#dBoyut", "boyut"], ["#dMeal", "meal"]]) {
+    const el = $(id);
+    el.querySelectorAll("button").forEach(b => b.classList.toggle("acik", b.dataset.v === detayAyar[k]));
+    el.onclick = e => { const b = e.target.closest("button"); if (!b) return; detayAyar[k] = b.dataset.v; detayCiz(); };
+  }
+}
+
+async function videoYap() {
+  const v = gelenler[acikId];
+  try {
+    await gh(depo() + "/actions/workflows/tilavet-video.yml/dispatches", {method: "POST",
+      body: JSON.stringify({ref: "main", inputs: {id: v.id, boyut: detayAyar.boyut, meal: detayAyar.meal}})});
+    calisanlar.push({status: "queued", display_title: `Video: ${v.id} ${detayAyar.boyut} ${detayAyar.meal}`, updated_at: new Date().toISOString()});
+    toast("Başladı ✓ Hazır olunca Telegram'a da gelir");
+    ciz();
+  } catch (e) { toast(e.message); }
+}
+
+async function yenidenDene() {
+  try {
+    const f = await gh(depo() + "/contents/tilavet/gelenler.json");
+    const g = JSON.parse(decodeURIComponent(escape(atob(f.content.replace(/\n/g, "")))));
+    g[acikId].durum = "yeniden";
+    const icerik = btoa(unescape(encodeURIComponent(JSON.stringify(g, null, 1))));
+    await gh(depo() + "/contents/tilavet/gelenler.json", {method: "PUT", body: JSON.stringify({message: "Tilavet: yeniden ara", content: icerik, sha: f.sha})});
+    await gh(depo() + "/actions/workflows/tilavet-bul.yml/dispatches", {method: "POST", body: JSON.stringify({ref: "main"})});
+    gelenler[acikId].durum = "yeniden"; toast("Yeniden aranıyor"); ciz();
+  } catch (e) { toast(e.message); }
+}
+
+// ---------- Başlangıç ----------
+function sayfaAc(s) {
+  document.querySelectorAll(".sayfa").forEach(x => x.classList.toggle("acik", x.id === "s-" + s));
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("acik", b.dataset.s === s));
+  $("#ustBaslik").textContent = {okuyuslar: "Tilavet Video", videolar: "Videolar", ayarlar: "Ayarlar"}[s];
+}
+document.querySelector("nav").onclick = e => { const b = e.target.closest("button"); if (b) sayfaAc(b.dataset.s); };
+function ayarKaydet() { ayar.depo = $("#aDepo").value.trim() || "mafiiree-collab/Telebot"; ayar.anahtar = $("#aAnahtar").value.trim(); kaydetAyar(); toast("Kaydedildi"); yenile(); }
+$("#aDepo").value = ayar.depo; $("#aAnahtar").value = ayar.anahtar;
+secimBagla("#temaSec", "tema", temaUygula);
+secimBagla("#vBoyut", "boyut");
+secimBagla("#vMeal", "meal");
+temaUygula();
+yenile();
+// çalışan iş varken sık, yoksa seyrek yenile
+(function dongu() { setTimeout(() => { yenile().finally(dongu); }, (calisanlar.some(r => r.status !== "completed") || window.bulCalisiyor) ? 8000 : (ayar.anahtar ? 30000 : 120000)); })();
+</script>
+</body>
+</html>

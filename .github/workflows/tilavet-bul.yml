@@ -1,0 +1,55 @@
+name: Tilavet – Kur'an'da Bul
+
+# Bota "kuran" modunda gelen okuyuşları indirir, Kur'an'da bulur, kelime zamanlarını çıkarır.
+# Telegram'dan Al iş akışı yeni okuyuş gelince bunu kendiliğinden başlatır; uygulamadan da başlatılabilir.
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Ses tanıma modeli"
+        type: choice
+        options: [large-v3, large-v3-turbo]
+        default: large-v3
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tilavet-bul
+  cancel-in-progress: false
+
+jobs:
+  bul:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Modeli önbellekten al
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/sm
+          key: sm-${{ inputs.model || 'large-v3' }}-v1
+          restore-keys: sm-
+      - run: command -v ffmpeg >/dev/null || sudo apt-get install -y -q ffmpeg >/dev/null
+      - run: pip install -r requirements.txt
+      - name: Bul ve hizala
+        env:
+          MODEL: ${{ inputs.model || 'large-v3' }}
+          GH_TOKEN: ${{ github.token }}
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_API_ID: ${{ secrets.TG_API_ID }}
+          TG_API_HASH: ${{ secrets.TG_API_HASH }}
+        run: python tilavet/scripts/tilavet_isle.py
+      - name: Kaydet
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add tilavet/gelenler.json tilavet/takip
+          git diff --cached --quiet && exit 0
+          git commit -m "Tilavet: okuyuşlar bulundu"
+          for i in 1 2 3; do git pull --rebase -X theirs && git push && break; sleep 5; done

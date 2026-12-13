@@ -1,0 +1,41 @@
+name: Tilavet APK Derle
+
+# Tilavet Video uygulaması (android-tilavet/) her değiştiğinde kendiliğinden derlenir
+on:
+  push:
+    branches: [main]
+    paths: ["android-tilavet/**", ".github/workflows/tilavet-apk.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: tilavet-apk
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  derle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+      - name: APK oluştur
+        run: gradle -p android-tilavet assembleRelease --no-daemon
+      - run: cp android-tilavet/app/build/outputs/apk/release/app-release.apk TilavetVideo.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TilavetVideo-apk
+          path: TilavetVideo.apk
+      - name: Release'e koy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view tilavet-apk >/dev/null 2>&1 || gh release create tilavet-apk -t "Tilavet Video APK" -n "En son derlenen Tilavet Video uygulaması"
+          gh release upload tilavet-apk TilavetVideo.apk --clobber
